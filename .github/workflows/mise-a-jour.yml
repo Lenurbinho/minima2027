@@ -77,7 +77,7 @@ jobs:
         run: |
           {
             echo "### Minima 2027 — $(date +'%d/%m/%Y %H:%M')"
-            grep -E "qualifié|🆕|⚠️" scraping.log | sed 's/^/- /'
+            grep -E "athlète|🆕|⚠️" scraping.log | sed 's/^/- /'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publication des résultats

@@ -30,8 +30,8 @@ HEADERS = {
 
 MOIS_EN = {m: i for i, m in enumerate(["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], 1)}
 
-# Épreuves où les chronos manuels sont refusés (règlement EA)
-CHRONO_ELECTRONIQUE_OBLIGATOIRE = {"60m", "400m", "800m", "60mH"}
+# Épreuves où les chronos manuels sont refusés (règlements EA et WA)
+CHRONO_ELECTRONIQUE_OBLIGATOIRE = {"60m", "100m", "200m", "400m", "800m", "60mH", "haies", "400mH"}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -92,6 +92,42 @@ SOURCES = {
         "f": [WA("combined-events/pentathlon", "salle"), WA("combined-events/heptathlon", "plein_air_eq"),
               FFA(714, "salle"), FFA(717, "plein_air_eq")],
     },
+    # ── Épreuves des championnats en plein air (Mondiaux) ──
+    "100m":  {g: _course_identique("sprints/100-metres", [(110, "auto")]) for g in ("m", "f")},
+    "200m":  {g: _course_identique("sprints/200-metres", [(120, "auto")]) for g in ("m", "f")},
+    "5000m": {g: _course_identique("middlelong/5000-metres", [(250, "auto")]) for g in ("m", "f")},
+    "10000m": {g: _course_identique("middlelong/10000-metres", [(260, "auto")]) for g in ("m", "f")},
+    "marathon": {g: _course_identique("road-running/marathon", [(295, "auto")]) for g in ("m", "f")},
+    "haies": {
+        "m": _course_identique("hurdles/110-metres-hurdles", [(313, "auto")]),   # 106 cm
+        "f": _course_identique("hurdles/100-metres-hurdles", [(310, "auto")]),   # 84 cm
+    },
+    "400mH": {
+        "m": _course_identique("hurdles/400-metres-hurdles", [(342, "auto")]),   # 91 cm
+        "f": _course_identique("hurdles/400-metres-hurdles", [(340, "auto")]),   # 76 cm
+    },
+    "3000mSt": {
+        "m": _course_identique("middlelong/3000-metres-steeplechase", [(430, "auto")]),
+        "f": _course_identique("middlelong/3000-metres-steeplechase", [(431, "auto")]),
+    },
+    "disque": {
+        "m": _course_identique("throws/discus-throw", [(620, "auto")]),    # 2 kg
+        "f": _course_identique("throws/discus-throw", [(610, "auto")]),    # 1 kg
+    },
+    "marteau": {
+        "m": _course_identique("throws/hammer-throw", [(637, "auto")]),    # 7,26 kg
+        "f": _course_identique("throws/hammer-throw", [(634, "auto")]),    # 4 kg
+    },
+    "javelot": {
+        "m": _course_identique("throws/javelin-throw", [(681, "auto")]),   # 800 g
+        "f": _course_identique("throws/javelin-throw", [(660, "auto")]),   # 600 g
+    },
+    "combines_pa": {
+        "m": _course_identique("combined-events/decathlon", [(710, "auto")]),
+        "f": _course_identique("combined-events/heptathlon", [(717, "auto")]),
+    },
+    "semi_marche": {g: _course_identique("race-walks/half-marathon-race-walk", [(972, "auto")]) for g in ("m", "f")},
+    "marathon_marche": {g: _course_identique("race-walks/marathon-race-walk", [(979, "auto")]) for g in ("m", "f")},
 }
 
 
@@ -177,8 +213,9 @@ def nom_depuis_ffa(texte):
 
 def cle_athlete(nom_affiche):
     """Clé de dédoublonnage : NOM + premier prénom, sans accents ni casse.
-    Résiste à l'ordre des mots et aux prénoms tronqués par la FFA ('Muhammad Abdall')."""
-    jetons = nom_affiche.split()
+    Résiste à l'ordre des mots, aux prénoms tronqués par la FFA ('Muhammad Abdall') et aux
+    traits d'union présents d'un côté seulement ('ROUDOLFF LEVISSE' / 'ROUDOLFF-LEVISSE')."""
+    jetons = nom_affiche.replace("-", " ").split()
     famille = sorted(sans_accents(j).casefold() for j in jetons if est_nom_de_famille(j))
     prenoms = [sans_accents(j).casefold() for j in jetons if not est_nom_de_famille(j)]
     if not famille:   # nom sans majuscules distinctives : repli sur tous les jetons triés
@@ -301,66 +338,112 @@ def fetch_ffa(code, genre, annee, seuil_large, type_epreuve):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Orchestration
+# Critères (minima EA / WA / FFA…) : seuils et périodes lus dans championnats.json
 # ─────────────────────────────────────────────────────────────────────────────
-def seuils(standard, mode):
-    """Retourne (seuil salle, seuil plein air) applicables pour une source."""
-    pa = (standard.get("ea_plein_air") or {}).get("valeur", standard["ea"])
-    return valeur(standard["ea"]), valeur(pa)
+VERSION_SORTIE = 2   # achievements.json : athlètes avec un bloc par critère réalisé
 
 
-def taches_pour(champ):
-    """Liste des requêtes à faire : (épreuve, genre, source, année)."""
-    taches = []
-    for ep in champ["epreuves"]:
-        combine = ep["type"] == "combines"
-        for genre in ("m", "f"):
-            if not ep.get(genre) or ep["id"] not in SOURCES:
-                continue
-            for src in SOURCES[ep["id"]][genre]:
-                # WA : année civile (novembre-décembre 2026 dans la liste 2026) ;
-                # FFA : année de saison (la liste 2026 commence dès septembre 2025)
-                annees = [2025, 2026, 2027] if combine else [2026, 2027]
-                taches += [(ep, genre, src, a) for a in annees]
-    return taches
+def periode_critere(critere, ep):
+    """(début, fin) du critère pour cette épreuve, ou None s'il ne s'y applique pas."""
+    periodes = critere["periodes"]
+    groupe = ep.get("groupe")
+    p = periodes[groupe] if groupe in periodes else periodes.get("defaut")
+    return (date.fromisoformat(p[0]), date.fromisoformat(p[1])) if p else None
 
 
-def executer(tache):
-    ep, genre, src, annee = tache
-    s_salle, s_pa = seuils(ep[genre], src["mode"])
+def seuils_critere(standard, critere, mode):
+    """(seuil salle, seuil plein air) du critère pour une source ; None = non applicable.
+    Le plein air prend le standard '<seuil>_plein_air' s'il existe, sinon le standard unique
+    (sauts, poids, championnats en plein air)."""
+    base = standard.get(critere["seuil"])
+    equivalent = (standard.get(critere["seuil"] + "_plein_air") or {}).get("valeur")
+    if mode == "plein_air_eq":
+        return None, valeur(equivalent) if equivalent else None
+    if base is None:
+        return None, None
+    salle, plein_air = valeur(base), valeur(equivalent or base)
+    conditions = critere.get("conditions")
+    if conditions:
+        salle = salle if "salle" in conditions else None
+        plein_air = plein_air if "plein_air" in conditions else None
+    return salle, plein_air
+
+
+def annees_a_lire(champ, ep):
+    """Années de bilans à lire pour couvrir toutes les périodes des critères de l'épreuve.
+    WA : année civile ; FFA : année de saison (la liste 2026 commence dès septembre 2025),
+    couverte aussi puisqu'on lit chaque année de la période."""
+    periodes = [p for c in champ["criteres"] if (p := periode_critere(c, ep))]
+    if not periodes:
+        return []
+    return list(range(min(p[0].year for p in periodes), max(p[1].year for p in periodes) + 1))
+
+
+def cle_source(src):
+    return (src["src"], src.get("slug") or src.get("code"))
+
+
+def planifier(config):
+    """Regroupe les besoins de tous les championnats : chaque liste WA/FFA (source, genre,
+    année) n'est lue qu'une fois, avec le seuil le plus permissif de ses utilisations."""
+    lectures = {}
+    for champ in config["championnats"]:
+        for ep in champ["epreuves"]:
+            for genre in ("m", "f"):
+                if not ep.get(genre) or ep["id"] not in SOURCES:
+                    continue
+                for src in SOURCES[ep["id"]][genre]:
+                    seuils = [s for c in champ["criteres"] if periode_critere(c, ep)
+                              for s in seuils_critere(ep[genre], c, src["mode"]) if s is not None]
+                    if not seuils:
+                        continue
+                    for annee in annees_a_lire(champ, ep):
+                        cle = (cle_source(src), genre, annee)
+                        lecture = lectures.setdefault(cle, {"src": src, "genre": genre, "annee": annee,
+                                                            "type": ep["type"], "seuils": [], "usages": []})
+                        lecture["seuils"] += seuils
+                        lecture["usages"].append((champ, ep, src))
+    return list(lectures.values())
+
+
+def executer(lecture):
+    src, genre, annee, type_epreuve = lecture["src"], lecture["genre"], lecture["annee"], lecture["type"]
     # Seuil le plus permissif pour l'arrêt anticipé, le tri fin se fait ensuite
-    candidats = {"salle": [s_salle], "plein_air": [s_pa], "plein_air_eq": [s_pa], "auto": [s_salle, s_pa]}[src["mode"]]
-    large = max(candidats) if ep["type"] == "course" else min(candidats)
+    large = max(lecture["seuils"]) if type_epreuve == "course" else min(lecture["seuils"])
     try:
         if src["src"] == "WA":
-            lignes = fetch_wa(src["slug"], genre, annee, large, ep["type"])
+            lignes = fetch_wa(src["slug"], genre, annee, large, type_epreuve)
         else:
-            lignes = fetch_ffa(src["code"], genre, annee, large, ep["type"])
-        return tache, lignes, None
+            lignes = fetch_ffa(src["code"], genre, annee, large, type_epreuve)
+        return lecture, lignes, None
     except Exception as e:  # réseau, HTTP, page inattendue
-        return tache, [], f"{type(e).__name__}: {e}"
+        return lecture, [], f"{type(e).__name__}: {e}"
 
 
-def qualifiant(ligne, ep, genre, src, periode):
-    """Applique seuil exact, période, chrono électronique et règles d'âge."""
-    standard = ep[genre]
-    s_salle, s_pa = seuils(standard, src["mode"])
+def qualifiant(ligne, champ, ep, genre, src, critere):
+    """La perf remplit-elle ce critère ? Seuil, période, chrono électronique, âge."""
+    periode = periode_critere(critere, ep)
+    if not periode:
+        return None
     mode = src["mode"]
     # La mention (i) n'est fiable que dans les listes mixtes (mode auto) : les codes FFA
     # « Salle » des combinées ne l'ont jamais, et un 60 m couru dehors reste un 60 m.
-    if mode == "auto":
-        mode = "salle" if ligne["salle"] else "plein_air"
-    elif mode == "plein_air_eq" and ligne["salle"]:
+    if mode == "plein_air_eq" and ligne["salle"]:
         return None   # ex. 100 m couru en salle : ce n'est pas l'équivalence prévue
-    seuil = s_salle if mode == "salle" else s_pa
-    if not passe_seuil(ligne["valeur"], seuil, ep["type"]):
+    if mode == "auto":
+        condition = "salle" if ligne["salle"] else "plein_air"
+    else:
+        condition = "salle" if mode == "salle" else "plein_air"
+    s_salle, s_plein_air = seuils_critere(ep[genre], critere, mode)
+    seuil = s_salle if condition == "salle" else s_plein_air
+    if seuil is None or not passe_seuil(ligne["valeur"], seuil, ep["type"]):
         return None
     if not ligne["date"] or not (periode[0] <= ligne["date"] <= periode[1]):
         return None
     if ligne["manuel"] and ep["id"] in CHRONO_ELECTRONIQUE_OBLIGATOIRE:
         return None
-    naissance = ligne["naissance"]
-    if naissance and (naissance > 2011 or (ep["id"] == "poids" and genre == "m" and naissance > 2009)):
+    naissance_max = champ.get("naissance_max_epreuves", {}).get(f"{ep['id']}:{genre}", champ.get("naissance_max"))
+    if ligne["naissance"] and naissance_max and ligne["naissance"] > naissance_max:
         return None
     return {
         "nom": ligne["nom"],
@@ -369,15 +452,15 @@ def qualifiant(ligne, ep, genre, src, periode):
         "date": ligne["date"].isoformat(),
         "lieu": ligne["lieu"],
         "source": ligne["source"],
-        "condition": "salle" if mode == "salle" else "plein_air",
-        "epreuve_realisee": standard["ea_plein_air"]["epreuve"] if mode == "plein_air_eq" else None,
+        "condition": condition,
+        "epreuve_realisee": ep[genre][critere["seuil"] + "_plein_air"]["epreuve"] if mode == "plein_air_eq" else None,
     }
 
 
 def meilleure(a, b, type_epreuve):
-    """Entre deux perfs d'un même athlète : aux concours (même standard salle et plein air),
-    la meilleure valeur ; sinon la salle prime (c'est l'épreuve du championnat), puis la
-    meilleure valeur, puis WA (nom complet, lieu détaillé) à égalité."""
+    """Entre deux perfs d'un même athlète pour un même critère : aux concours (même
+    standard salle et plein air), la meilleure valeur ; sinon la salle prime (c'est
+    l'épreuve du championnat en salle), puis la meilleure valeur, puis WA à égalité."""
     if type_epreuve == "concours" and abs(a["valeur"] - b["valeur"]) > 1e-9:
         return a if a["valeur"] > b["valeur"] else b
     if a["condition"] != b["condition"]:
@@ -390,74 +473,99 @@ def meilleure(a, b, type_epreuve):
     return a
 
 
+def trier(athletes, champ, type_epreuve):
+    """Ordre d'affichage : critère principal d'abord (puis les suivants), salle avant plein
+    air pour les courses et combinées, puis la perf."""
+    rang = {c["id"]: i for i, c in enumerate(champ["criteres"])}
+    sens = 1 if type_epreuve == "course" else -1
+
+    def cle(a):
+        cid = min(a["criteres"], key=lambda c: rang.get(c, 99))
+        perf = a["criteres"][cid]
+        return (rang.get(cid, 99), type_epreuve != "concours" and perf["condition"] != "salle",
+                sens * (valeur(perf["perf"]) or 0))
+    return sorted(athletes, key=cle)
+
+
 def main():
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
     ancien = json.loads(SORTIE.read_text(encoding="utf-8")) if SORTIE.exists() else {}
-    sortie = {"maj": datetime.now().astimezone().isoformat(timespec="minutes"), "championnats": {}}
+    if ancien.get("version") != VERSION_SORTIE:
+        ancien = {}   # ancien format : pas de reprise possible par le garde-fou
+    sortie = {"version": VERSION_SORTIE, "maj": datetime.now().astimezone().isoformat(timespec="minutes"),
+              "championnats": {}}
     erreurs, avertissements, nouveaux = [], [], []
 
-    for champ in config["championnats"]:
-        taches = taches_pour(champ)
-        print(f"▶ {champ['nom']} {champ['ville']} : {len(taches)} requêtes WA/FFA")
-        with ThreadPoolExecutor(max_workers=6) as pool:
-            reponses = list(pool.map(executer, taches))
+    lectures = planifier(config)
+    print(f"▶ {len(lectures)} listes WA/FFA à lire pour {len(config['championnats'])} championnat(s)")
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        reponses = list(pool.map(executer, lectures))
 
-        par_epreuve = {}   # (genre, id épreuve) → {clé athlète: perf}
-        en_echec = set()
-        for (ep, genre, src, annee), lignes, erreur in reponses:
-            cle_ep = (genre, ep["id"])
-            if erreur:
-                ref = src.get("slug") or src.get("code")
-                erreurs.append(f"{champ['id']} {genre} {ep['id']} {src['src']} {ref} {annee} → {erreur}")
-                en_echec.add(cle_ep)
-                continue
-            nom_periode = "standards_combines" if ep["type"] == "combines" else "standards"
-            p = champ["periodes"][nom_periode]
-            periode = (date.fromisoformat(p["debut"]), date.fromisoformat(p["fin"]))
-            athletes = par_epreuve.setdefault(cle_ep, {})
+    par_champ = {c["id"]: {} for c in config["championnats"]}   # champ → (genre, épreuve) → clé → athlète
+    en_echec = {c["id"]: set() for c in config["championnats"]}
+    for lecture, lignes, erreur in reponses:
+        genre = lecture["genre"]
+        if erreur:
+            (source, ref) = cle_source(lecture["src"])
+            erreurs.append(f"{genre} {source} {ref} {lecture['annee']} → {erreur}")
+            for champ, ep, _ in lecture["usages"]:
+                en_echec[champ["id"]].add((genre, ep["id"]))
+            continue
+        for champ, ep, src in lecture["usages"]:
+            athletes = par_champ[champ["id"]].setdefault((genre, ep["id"]), {})
             for ligne in lignes:
-                q = qualifiant(ligne, ep, genre, src, periode)
-                if q:
+                for critere in champ["criteres"]:
+                    q = qualifiant(ligne, champ, ep, genre, src, critere)
+                    if not q:
+                        continue
                     cle = cle_athlete(q["nom"])
-                    athletes[cle] = meilleure(athletes[cle], q, ep["type"]) if cle in athletes else q
+                    athlete = athletes.setdefault(cle, {"nom": q["nom"], "criteres": {}})
+                    if q["source"] == "WA":
+                        athlete["nom"] = q["nom"]   # WA : prénoms complets (la FFA les tronque)
+                    deja = athlete["criteres"].get(critere["id"])
+                    athlete["criteres"][critere["id"]] = meilleure(deja, q, ep["type"]) if deja else q
 
+    for champ in config["championnats"]:
+        par_epreuve = par_champ[champ["id"]]
         # Garde-fous : on réintègre les athlètes du run précédent pour une épreuve si une
         # source a échoué, ou si l'épreuve tombe à zéro qualifié alors qu'elle en avait.
-        # La période de qualification est fixe : un qualifié ne perd pas son standard, une
-        # chute à zéro vient d'une source qui a mal répondu (ex. WA en maintenance le matin).
+        # Les périodes sont fixes : un qualifié ne perd pas son minima, une chute à zéro
+        # vient d'une source qui a mal répondu (ex. WA en maintenance le matin).
         # Pour retirer volontairement un athlète (faux positif corrigé), éditer achievements.json.
         precedent = ancien.get("championnats", {}).get(champ["id"], {})
         tombees_a_zero = {(g, id_ep) for g in ("m", "f") for id_ep, liste in precedent.get(g, {}).items()
                           if liste and not par_epreuve.get((g, id_ep))}
-        for genre, id_ep in sorted(tombees_a_zero - en_echec):
+        for genre, id_ep in sorted(tombees_a_zero - en_echec[champ["id"]]):
             avertissements.append(f"{champ['id']} {genre} {id_ep} : 0 qualifié au lieu de "
                                   f"{len(precedent[genre][id_ep])}, données précédentes conservées")
-        for genre, id_ep in en_echec | tombees_a_zero:
+        for genre, id_ep in en_echec[champ["id"]] | tombees_a_zero:
             athletes = par_epreuve.setdefault((genre, id_ep), {})
             for a in precedent.get(genre, {}).get(id_ep, []):
-                a = {**a, "valeur": valeur(a["perf"])}
                 athletes.setdefault(cle_athlete(a["nom"]), a)
 
         types = {ep["id"]: ep["type"] for ep in champ["epreuves"]}
+        courts = {c["id"]: c["court"] for c in champ["criteres"]}
         resultat = {"m": {}, "f": {}}
+        print(f"\n▶ {champ['nom']} {champ['ville']}")
         for (genre, id_ep), athletes in sorted(par_epreuve.items()):
             if not athletes:
                 continue
-            sens = 1 if types[id_ep] == "course" else -1
-            # Concours : classement à la perf ; courses et combinées : la salle d'abord
-            salle_dabord = types[id_ep] != "concours"
-            liste = sorted(athletes.values(), key=lambda a: (salle_dabord and a["condition"] != "salle", sens * a["valeur"]))
-            resultat[genre][id_ep] = [{k: v for k, v in a.items() if k != "valeur"} for a in liste]
-            print(f"  {genre.upper()} {id_ep:<9} {len(liste)} qualifié(s) : "
-                  + ", ".join(f"{a['nom']} {a['perf']}" for a in liste))
-            deja = {cle_athlete(a["nom"]) for a in precedent.get(genre, {}).get(id_ep, [])}
-            nouveaux += [f"{a['nom']} ({id_ep} {'H' if genre == 'm' else 'F'}, {a['perf']})"
-                         for a in liste if cle_athlete(a["nom"]) not in deja]
+            liste = [{"nom": a["nom"], "criteres": {cid: {k: v for k, v in perf.items() if k not in ("nom", "valeur")}
+                                                    for cid, perf in a["criteres"].items()}}
+                     for a in trier(athletes.values(), champ, types[id_ep])]
+            resultat[genre][id_ep] = liste
+            print(f"  {genre.upper()} {id_ep:<15} {len(liste)} athlète(s) : " + ", ".join(
+                f"{a['nom']} [" + " / ".join(f"{courts.get(cid, cid)} {p['perf']}" for cid, p in a["criteres"].items()) + "]"
+                for a in liste))
+            deja = {(cle_athlete(a["nom"]), cid) for a in precedent.get(genre, {}).get(id_ep, []) for cid in a["criteres"]}
+            nouveaux += [f"{a['nom']} ({champ['ville']}, {id_ep} {'H' if genre == 'm' else 'F'}, {courts.get(cid, cid)} {p['perf']})"
+                         for a in liste for cid, p in a["criteres"].items()
+                         if (cle_athlete(a["nom"]), cid) not in deja]
         sortie["championnats"][champ["id"]] = resultat
 
     SORTIE.write_text(json.dumps(sortie, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"\n✅ {SORTIE.relative_to(RACINE)} écrit ({sortie['maj']})")
-    print(f"🆕 Nouveaux qualifiés : {', '.join(nouveaux)}" if nouveaux else "🆕 Aucun nouveau qualifié")
+    print(f"🆕 Nouveaux minima : {', '.join(nouveaux)}" if nouveaux else "🆕 Aucun nouveau minima")
     for a in avertissements:
         print(f"⚠️ {a}")
     if erreurs:
@@ -469,3 +577,5 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+

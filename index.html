@@ -89,7 +89,7 @@ h1 {
 .hero-texte { padding: 28px 28px 24px; display: flex; flex-direction: column; gap: 14px; }
 .hero-titre { font-family: var(--police-titres); font-size: clamp(1.35rem, 3vw, 1.9rem); font-weight: 800; line-height: 1.15; margin: 0; }
 .hero-meta { font-size: 1rem; opacity: .92; margin: 0; }
-.hero-meta b { color: var(--accent); font-weight: 700; }
+.hero-meta b { color: var(--hero-fort, var(--accent)); font-weight: 700; }
 .chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: auto; }
 .chiffre {
   background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
@@ -176,9 +176,9 @@ h1 {
 .puce .n { font-weight: 600; }
 .puce .p { font-family: var(--police-chiffres); font-weight: 700; color: var(--primaire-fonce); white-space: nowrap; }
 .puce .dt { font-size: .76rem; color: var(--texte-doux); white-space: nowrap; }
-.puce .tag {
+.puce .tag, .legende .tag {
   font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-  background: var(--accent); color: var(--accent-texte); padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+  background: var(--bordure); color: var(--texte); padding: 1px 6px; border-radius: 999px; white-space: nowrap;
 }
 
 .relais { margin-top: 12px; font-size: .9rem; color: var(--texte-doux); }
@@ -202,6 +202,22 @@ h1 {
   .std .g { display: block; }
   .frise li { grid-template-columns: 96px 1fr; }
 }
+
+/* ── Critères (minima EA / WA / FFA…) : badges, légende ── */
+.crit {
+  display: inline-block; font-size: .68rem; font-weight: 700; letter-spacing: .03em; line-height: 1.5;
+  padding: 0 6px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--primaire);
+}
+.crit-0 { background: var(--primaire); color: #fff; }
+.crit-1 { background: transparent; color: var(--primaire); }
+.crit-2 { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); }
+.std-item { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.pp { display: inline-flex; align-items: center; gap: 2px 6px; flex-wrap: wrap; }
+.legende { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .84rem; color: var(--texte-doux); margin: -2px 0 12px; }
+.hero.sans-visuel { grid-template-columns: 1fr; }
+.hero-visuel.logo { display: flex; align-items: center; justify-content: center; padding: 24px; }
+.hero-visuel.logo img { width: auto; height: auto; max-width: 100%; object-fit: contain; }
+.hero.sans-visuel .hero-visuel { display: none; }
 
 /* ── Bouton fiche PDF ── */
 .entete-droite { display: flex; flex-direction: column; gap: 8px; min-width: 220px; }
@@ -257,19 +273,31 @@ h1 {
 .fx-ep1 { display: flex; justify-content: space-between; align-items: baseline; gap: .4em; }
 .fx-ep1 b { font-family: var(--police-titres); font-size: 1.08em; }
 .fx-quota { font-size: .72em; color: var(--fx-doux); white-space: nowrap; }
-.fx-ep2 { white-space: nowrap; }
+.fx-ep2 > span { white-space: nowrap; }
 .fx-std { font-family: var(--police-chiffres); font-weight: 700; color: var(--fx-p); font-size: .92em; }
 .fx-pa { font-size: .78em; color: var(--fx-doux); }
 .fx-ath { padding: .3em .6em; display: flex; flex-direction: column; justify-content: center; gap: .15em; }
-.fx-a { display: grid; grid-template-columns: minmax(0, 1.2fr) 4.9em minmax(0, 1.25fr); gap: .5em; align-items: baseline; }
+.fx-a { display: grid; grid-template-columns: minmax(auto, 1.2fr) 4.9em minmax(0, 1.25fr); gap: .5em; align-items: baseline; }
 .fx-nom { font-weight: 700; }
 .fx-perf { font-family: var(--police-chiffres); font-weight: 700; color: var(--fx-pf); }
 .fx-ctx { font-size: .8em; color: var(--fx-doux); }
 .fx-tag {
-  font-size: .9em; font-weight: 700; background: var(--fx-a); color: var(--fx-a-texte);
+  font-size: .9em; font-weight: 700; background: var(--fx-bord); color: var(--fx-texte);
   border-radius: 99px; padding: 0 .45em; margin-right: .35em; white-space: nowrap;
 }
+.fx-crit {
+  font-size: .85em; font-weight: 700; border-radius: 99px; padding: 0 .45em; margin-right: .3em;
+  white-space: nowrap; border: 1px solid var(--fx-p);
+}
+.fx-crit-0 { background: var(--fx-p); color: #fff; }
+.fx-crit-1 { background: #fff; color: var(--fx-p); }
+.fx-crit-2 { background: var(--fx-a); color: var(--fx-a-texte); border-color: var(--fx-a); }
+.fx-bandeau .fx-crit { font-size: 1em; }
+.fx-periodes { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .fx-vide { color: #a3adc4; }
+.fx-vides { border: 1px solid var(--fx-bord); border-top: 0; padding: .4em .6em; font-size: .85em; color: var(--fx-doux); }
+.fx-vides b { color: var(--fx-texte); }
+.fx-vides i { font-style: normal; font-family: var(--police-chiffres); color: var(--fx-p); }
 /* Mode condensé (beaucoup de qualifiés) : 2 athlètes par ligne, sans date ni lieu */
 .fx-note-compact { display: none; }
 .fx-compact .fx-note-compact { display: inline; }
@@ -355,6 +383,8 @@ function appliquerTheme(theme) {
     accent_texte: '--accent-texte', fond: '--fond', surface: '--surface', texte: '--texte', texte_doux: '--texte-doux', bordure: '--bordure'
   };
   for (const [cle, variable] of Object.entries(correspondance)) if (c[cle]) racine.setProperty(variable, c[cle]);
+  // Texte mis en valeur dans le bandeau (dates) : l'accent, sauf si le thème en prévoit un plus lisible
+  racine.setProperty('--hero-fort', c.hero_fort || c.accent || '');
   if (theme.police_titres) racine.setProperty('--police-titres', `'${theme.police_titres}', system-ui, sans-serif`);
   if (theme.police_texte) racine.setProperty('--police-texte', `'${theme.police_texte}', system-ui, sans-serif`);
   if (theme.police_chiffres) racine.setProperty('--police-chiffres', `'${theme.police_chiffres}', ui-monospace, monospace`);
@@ -371,33 +401,70 @@ function athletesDe(champId, genre, epreuveId) {
   return ETAT.resultats?.championnats?.[champId]?.[genre]?.[epreuveId] || [];
 }
 
-function puces(liste, type) {
+// Critère principal (minima EA, WA…) : c'est lui qui compte les qualifiés.
+const principal = ch => ch.criteres.find(c => c.principal) || ch.criteres[0];
+const rangCritere = (ch, id) => ch.criteres.findIndex(c => c.id === id);
+
+function nbQualifies(ch, g) {
+  const id = principal(ch).id;
+  return new Set(ch.epreuves.flatMap(ep => athletesDe(ch.id, g, ep.id).filter(a => a.criteres?.[id]).map(a => a.nom))).size;
+}
+
+// Une même perf peut remplir plusieurs critères (ex. 6"55 en janvier 2027 = EA, EA 2027
+// et FFA) : on regroupe par perf pour l'afficher une fois avec tous ses badges.
+function groupesPerfs(ch, a) {
+  const groupes = [];
+  for (const c of ch.criteres) {
+    const p = a.criteres?.[c.id];
+    if (!p) continue;
+    const g = groupes.find(x => x.perf.perf === p.perf && x.perf.date === p.date);
+    if (g) g.criteres.push(c);
+    else groupes.push({ perf: p, criteres: [c] });
+  }
+  return groupes;
+}
+
+// Standards à afficher pour une épreuve : un par clé de seuil (EA et EA 2027 partagent le même).
+function standardsAffiches(ch, ep, g) {
+  const vus = new Set();
+  return ch.criteres.filter(c => {
+    if (vus.has(c.seuil) || ep[g]?.[c.seuil] == null) return false;
+    vus.add(c.seuil);
+    return true;
+  }).map(c => ({ critere: c, valeur: ep[g][c.seuil], pleinAir: ep[g][`${c.seuil}_plein_air`] }));
+}
+
+const badge = (ch, c) => `<span class="crit crit-${rangCritere(ch, c.id)}" title="${esc(c.label)}">${esc(c.court)}</span>`;
+
+function puces(ch, liste, type) {
   if (!liste.length) return '<span class="vide">Aucun athlète pour l\'instant</span>';
-  return liste.map(a => {
-    const tag = a.condition === 'plein_air' ? `<span class="tag">${esc(a.epreuve_realisee || 'plein air')}</span>` : '';
-    const quand = [a.date ? dateFr(a.date) : '', a.lieu || ''].filter(Boolean).join(' · ');
-    return `<span class="puce" title="Source : ${esc(a.source || '')}">
+  return liste.map(a => `<span class="puce">
       <span class="n">${esc(a.nom)}</span>
-      <span class="p">${esc(perf(a.perf, type))}</span>${tag}
-      ${quand ? `<span class="dt">${esc(quand)}</span>` : ''}
-    </span>`;
-  }).join('');
+      ${groupesPerfs(ch, a).map(({ perf: p, criteres }) => {
+        const pa = ch.salle && p.condition === 'plein_air' ? `<span class="tag">${esc(p.epreuve_realisee || 'plein air')}</span>` : '';
+        const quand = [p.date ? dateFr(p.date) : '', p.lieu || ''].filter(Boolean).join(' · ');
+        return `<span class="pp" title="Source : ${esc(p.source || '')}">
+          ${criteres.map(c => badge(ch, c)).join('')}
+          <span class="p">${esc(perf(p.perf, type))}</span>${pa}
+          ${quand ? `<span class="dt">${esc(quand)}</span>` : ''}
+        </span>`;
+      }).join('')}
+    </span>`).join('');
 }
 
 function blocGenre(ch, ep, g) {
   const s = ep[g];
   if (!s) return '<div class="genre"></div>';
-  const plein = s.ea_plein_air ? `<span class="alt">ou plein air ${esc(s.ea_plein_air.epreuve)} : <span>${esc(perf(s.ea_plein_air.valeur, ep.type))}</span></span>` : '';
-  const ffa = s.ffa ? `<span class="ffa ok">Minima FFA : <b>${esc(perf(s.ffa, ep.type))}</b></span>` : '<span class="ffa">Minima FFA à venir</span>';
+  const standards = standardsAffiches(ch, ep, g).map(({ critere, valeur, pleinAir }) => `
+      <span class="std-item">${badge(ch, critere)}<span class="val">${esc(perf(valeur, ep.type))}</span>${pleinAir
+        ? `<span class="alt">ou plein air ${esc(pleinAir.epreuve)} : <span>${esc(perf(pleinAir.valeur, ep.type))}</span></span>` : ''}</span>`).join('');
   return `<div class="genre">
     <div class="std">
       <span class="g">${g === 'm' ? 'Hommes' : 'Femmes'}</span>
       ${s.label ? `<span class="sous-epreuve">${esc(s.label)}</span>` : ''}
-      <span class="val" title="Standard European Athletics">${esc(perf(s.ea, ep.type))}</span>
-      ${plein}
-      ${ffa}
+      ${standards}
     </div>
-    <div class="athletes">${puces(athletesDe(ch.id, g, ep.id), ep.type)}</div>
+    <div class="athletes">${puces(ch, athletesDe(ch.id, g, ep.id), ep.type)}</div>
   </div>`;
 }
 
@@ -412,44 +479,49 @@ function rendreChampionnat(ch) {
   const auj = aujourdhui();
   const jours = Math.round((jour(ch.debut) - auj) / 86400000);
   const compte = jours > 0 ? `J-${jours}` : (auj <= jour(ch.fin) ? 'En cours' : 'Terminé');
-  const uniques = g => new Set(ch.epreuves.flatMap(ep => athletesDe(ch.id, g, ep.id).map(a => a.nom))).size;
-  const fin = jour(ch.periodes.standards.fin);
-  // La période des Top Lists est en cours si elle a commencé et pas fini
-  const topEnCours = jour(ch.periodes.top_lists.debut) <= auj && auj <= fin;
+  const crit = principal(ch);
+  const [debutQualif, finQualif] = crit.periodes.defaut;
 
   // Une période "en cours" se lit mieux qu'un simple début passé : on marque en cours
-  // le dernier jalon de début déjà franchi tant que la fin n'est pas atteinte.
+  // le dernier jalon de début déjà franchi tant que la fin de qualification n'est pas atteinte.
   const jalons = ch.dates_cles.map(dc => ({ ...dc, statut: statutDate(dc, auj) }));
-  if (auj <= fin) {
-    const dernierDebut = jalons.filter(j => j.statut === 'passe' && jour(j.date) < fin).pop();
+  if (auj <= jour(finQualif)) {
+    const dernierDebut = jalons.filter(j => j.statut === 'passe' && jour(j.date) < jour(finQualif)).pop();
     if (dernierDebut) dernierDebut.statut = 'encours';
   }
+
+  const legende = ch.criteres.map(c => {
+    const p = c.periodes.defaut;
+    const autres = Object.entries(c.periodes).some(([g, v]) => g !== 'defaut' && v) ? ' (autres périodes selon l\'épreuve)' : '';
+    return `<span>${badge(ch, c)} ${esc(c.label)}${p ? ` · ${dateFr(p[0], true)} → ${dateFr(p[1], true)}` : ''}${autres}</span>`;
+  }).join('') + (ch.salle ? '<span><span class="tag">PA</span> perf en plein air (épreuve équivalente)</span>' : '');
 
   const genres = ETAT.genre === 'tous' ? ['m', 'f'] : [ETAT.genre];
   const titres = `<div class="ligne titres"><div>Épreuve</div>${genres.map(g => `<div>${g === 'm' ? 'Hommes' : 'Femmes'}</div>`).join('')}</div>`;
   const lignes = ch.epreuves.map(ep => `<div class="ligne">
-      <div class="epreuve"><span class="nom">${esc(ep.label)}</span><span class="quota">${ep.quota} places</span></div>
+      <div class="epreuve"><span class="nom">${esc(ep.label)}</span>${ep.quota ? `<span class="quota">${ep.quota} places</span>` : ''}</div>
       ${genres.map(g => blocGenre(ch, ep, g)).join('')}
     </div>`).join('');
 
   const t = ch.theme || {};
   document.getElementById('contenu').innerHTML = `
-    <section class="hero" aria-label="${esc(ch.nom)}">
+    <section class="hero ${t.banniere ? '' : 'sans-visuel'}" aria-label="${esc(ch.nom)}">
       <div class="hero-texte">
         <h2 class="hero-titre">${esc(ch.nom)} — ${esc(ch.ville)} (${esc(ch.pays)})</h2>
         <p class="hero-meta"><b>${jour(ch.debut).getDate()}–${dateFr(ch.fin)}</b> · ${esc(ch.lieu)}<br>${esc(ch.categorie)}</p>
-        <p class="hero-meta">Standards : ${dateFr(ch.periodes.standards.debut, true)} → ${dateFr(ch.periodes.standards.fin, true)}
-          ${topEnCours ? '· <b>Top Lists ouvertes</b>' : ''}</p>
+        <p class="hero-meta">${esc(crit.label)} : ${dateFr(debutQualif, true)} → ${dateFr(finQualif, true)}</p>
         <div class="chiffres">
           <div class="chiffre"><div class="val">${compte}</div><div class="lib">avant les championnats</div></div>
-          <div class="chiffre"><div class="val">${uniques('m')}</div><div class="lib">qualifiés hommes</div></div>
-          <div class="chiffre"><div class="val">${uniques('f')}</div><div class="lib">qualifiées femmes</div></div>
+          <div class="chiffre"><div class="val">${nbQualifies(ch, 'm')}</div><div class="lib">hommes aux minima ${esc(crit.court)}</div></div>
+          <div class="chiffre"><div class="val">${nbQualifies(ch, 'f')}</div><div class="lib">femmes aux minima ${esc(crit.court)}</div></div>
         </div>
       </div>
-      <div class="hero-visuel">${t.banniere ? `<img src="${esc(t.banniere)}" alt="Logo des ${esc(ch.nom)} ${esc(ch.ville)}">` : ''}</div>
+      <div class="hero-visuel ${t.banniere_fond ? 'logo' : ''}" ${t.banniere_fond ? `style="background:${esc(t.banniere_fond)}"` : ''}>${t.banniere
+        ? `<img src="${esc(t.banniere)}" alt="Logo des ${esc(ch.nom)} ${esc(ch.ville)}"
+             onerror="this.closest('.hero').classList.add('sans-visuel')">` : ''}</div>
     </section>
 
-    ${ch.minima_ffa_publies ? '' : `<div class="alerte"><b>Minima FFA pas encore publiés.</b> En attendant, le site affiche les standards European Athletics ; les minima FFA apparaîtront ici dès leur publication.</div>`}
+    ${ch.note ? `<div class="alerte">${esc(ch.note)}</div>` : ''}
 
     <div class="infos">
       <section class="carte">
@@ -469,6 +541,7 @@ function rendreChampionnat(ch) {
         ${[['tous', 'Tous'], ['m', 'Hommes'], ['f', 'Femmes']].map(([v, l]) => `<button type="button" data-genre="${v}" aria-pressed="${ETAT.genre === v}">${l}</button>`).join('')}
       </div>
     </div>
+    <div class="legende">${legende}</div>
     <div class="tableau ${genres.length === 1 ? 'un-genre' : ''}">${titres}${lignes}</div>
     ${(ch.relais || []).map(r => `<p class="relais"><b>${esc(r.label)}</b> — ${esc(r.note)}</p>`).join('')}
   `;
@@ -513,34 +586,39 @@ function ligneFiche(ch, ep, g) {
   // Standards sans « pts » pour rester sur une ligne ; l'épreuve équivalente plein air
   // figure sur le badge PA de l'athlète concerné.
   const val = v => ep.type === 'combines' ? v : perf(v, ep.type);
-  const standard = s.ffa ? `FFA ${val(s.ffa)} · EA ${val(s.ea)}` : val(s.ea);
-  const pleinAir = s.ea_plein_air ? ` · PA ${val(s.ea_plein_air.valeur)}` : '';
+  const standards = standardsAffiches(ch, ep, g);
+  // Chaque standard reste d'un seul tenant ; la case passe à la ligne entre eux si besoin
+  const standard = standards.map(({ critere, valeur }) => `<span class="fx-std">${esc(critere.court)} ${esc(val(valeur))}</span>`).join(' · ');
+  const avecPleinAir = standards.find(x => x.pleinAir);
+  const pleinAir = avecPleinAir ? ` · <span class="fx-pa">PA ${esc(val(avecPleinAir.pleinAir.valeur))}</span>` : '';
   const liste = athletesDe(ch.id, g, ep.id);
-  const athletes = liste.length ? liste.map(a => {
-    const tag = a.condition === 'plein_air' ? `<span class="fx-tag">PA${a.epreuve_realisee ? ' ' + esc(a.epreuve_realisee) : ''}</span>` : '';
-    const contexte = [a.date ? dateCourte(a.date) : '', a.lieu || ''].filter(Boolean).join(' · ');
+  // Une ligne par perf distincte : le nom n'apparaît que sur la première
+  const athletes = liste.length ? liste.flatMap(a => groupesPerfs(ch, a).map(({ perf: p, criteres }, i) => {
+    const badges = criteres.map(c => `<span class="fx-crit fx-crit-${rangCritere(ch, c.id)}">${esc(c.court)}</span>`).join('');
+    const tag = ch.salle && p.condition === 'plein_air' ? `<span class="fx-tag">PA${p.epreuve_realisee ? ' ' + esc(p.epreuve_realisee) : ''}</span>` : '';
+    const contexte = [p.date ? dateCourte(p.date) : '', p.lieu || ''].filter(Boolean).join(' · ');
     return `<div class="fx-a">
-        <span class="fx-nom">${esc(a.nom)}</span>
-        <span class="fx-perf">${esc(perf(a.perf, ep.type))}</span>
-        <span class="fx-ctx">${tag}<span class="fx-lieu">${esc(contexte)}</span></span>
+        <span class="fx-nom">${i === 0 ? esc(a.nom) : ''}</span>
+        <span class="fx-perf">${esc(perf(p.perf, ep.type))}</span>
+        <span class="fx-ctx">${badges}${tag}<span class="fx-lieu">${esc(contexte)}</span></span>
       </div>`;
-  }).join('') : '<span class="fx-vide">—</span>';
+  })).join('') : '<span class="fx-vide">—</span>';
   return `<div class="fx-ligne">
       <div class="fx-ep">
-        <div class="fx-ep1"><b>${esc(s.label || ep.label)}</b><span class="fx-quota">${ep.quota} places</span></div>
-        <div class="fx-ep2"><span class="fx-std">${esc(standard)}</span><span class="fx-pa">${esc(pleinAir)}</span></div>
+        <div class="fx-ep1"><b>${esc(s.label || ep.label)}</b>${ep.quota ? `<span class="fx-quota">${ep.quota} places</span>` : ''}</div>
+        <div class="fx-ep2">${standard}${pleinAir}</div>
       </div>
       <div class="fx-ath">${athletes}</div>
     </div>`;
 }
 
-function ficheHTML(ch) {
+function ficheHTML(ch, banniereOk) {
   const c = ch.theme?.couleurs || {};
   const coul = (cle, defaut) => c[cle] || defaut;
   const variables = [
     ['--fx-p', coul('primaire', '#1748d6')], ['--fx-pf', coul('primaire_fonce', '#0b2a8f')],
     ['--fx-s', coul('secondaire', '#2b8cff')], ['--fx-a', coul('accent', '#f6b400')],
-    ['--fx-a-texte', coul('accent_texte', '#5c4100')], ['--fx-a-clair', rgba(coul('accent', '#f6b400'), .16)],
+    ['--fx-a-texte', coul('accent_texte', '#5c4100')], ['--fx-a-clair', rgba(coul('accent', '#f6b400'), .14)],
     ['--fx-texte', coul('texte', '#0c1a3d')], ['--fx-doux', coul('texte_doux', '#4e5d7e')],
     ['--fx-bord', coul('bordure', '#d5deef')], ['--fx-zebre', rgba(coul('primaire', '#1748d6'), .045)],
   ].map(([k, v]) => `${k}:${v}`).join(';');
@@ -548,18 +626,36 @@ function ficheHTML(ch) {
   const auj = aujourdhui();
   const jours = Math.round((jour(ch.debut) - auj) / 86400000);
   const compte = jours > 0 ? `J-${jours}` : (auj <= jour(ch.fin) ? 'En cours' : 'Terminé');
-  const nb = g => new Set(ch.epreuves.flatMap(ep => athletesDe(ch.id, g, ep.id).map(a => a.nom))).size;
-  const colonne = g => `<div>
-      <div class="fx-col-titre"><span>${g === 'm' ? 'Hommes' : 'Femmes'}</span><span>${nb(g)} qualifié${g === 'f' ? 'e' : ''}${nb(g) > 1 ? 's' : ''}</span></div>
-      ${ch.epreuves.filter(ep => ep[g]).map(ep => ligneFiche(ch, ep, g)).join('')}
+  const crit = principal(ch);
+  // Épreuves avec athlètes : une ligne chacune ; épreuves vides : regroupées sur une ligne
+  // en bas de colonne avec leur standard principal (sinon 22 épreuves de Mondiaux
+  // vides écrasent la taille du texte).
+  const colonne = g => {
+    const nb = nbQualifies(ch, g);
+    const epreuves = ch.epreuves.filter(ep => ep[g]);
+    const vides = epreuves.filter(ep => !athletesDe(ch.id, g, ep.id).length).map(ep => {
+      const v = ep[g][crit.seuil];
+      return `<span>${esc(ep[g].label || ep.label)}${v ? ` <i>${esc(ep.type === 'combines' ? v : perf(v, ep.type))}</i>` : ''}</span>`;
+    });
+    return `<div>
+      <div class="fx-col-titre"><span>${g === 'm' ? 'Hommes' : 'Femmes'}</span><span>${nb} aux minima ${esc(crit.court)}</span></div>
+      ${epreuves.filter(ep => athletesDe(ch.id, g, ep.id).length).map(ep => ligneFiche(ch, ep, g)).join('')}
+      ${vides.length ? `<div class="fx-vides"><b>Aucun athlète (standard ${esc(crit.court)}) :</b> ${vides.join(' · ')}</div>` : ''}
     </div>`;
+  };
 
-  const p = ch.periodes.standards, pc = ch.periodes.standards_combines;
+  const periodes = ch.criteres.map(cr => {
+    const p = cr.periodes.defaut;
+    return `<span><span class="fx-crit fx-crit-${rangCritere(ch, cr.id)}">${esc(cr.court)}</span>${p ? `${dateCourte(p[0])} → ${dateCourte(p[1])}` : ''}</span>`;
+  }).join('');
   const prochaines = ch.dates_cles.filter(d => jour(d.fin || d.date) >= auj).slice(0, 4)
     .map(d => `<b>${dateFr(d.date, true).slice(0, 5)}</b> ${esc(d.label)}`).join(' · ');
   const maj = ETAT.resultats?.maj
     ? new Date(ETAT.resultats.maj).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
-  const banniere = ch.theme?.banniere;
+  const t = ch.theme || {};
+  const logo = t.banniere && banniereOk
+    ? `<div class="fx-logo" style="background-image:url('${esc(t.banniere)}');${t.banniere_fond
+        ? `width:220px;background-color:${esc(t.banniere_fond)};background-size:contain;background-repeat:no-repeat;background-origin:content-box;padding:10px;box-sizing:border-box` : ''}"></div>` : '';
 
   return `<div class="fx" style="${variables}">
     <div class="fx-tete">
@@ -570,15 +666,14 @@ function ficheHTML(ch) {
       </div>
       <div class="fx-chiffres">
         <div class="fx-chiffre"><b>${compte}</b><span>avant le début</span></div>
-        <div class="fx-chiffre"><b>${nb('m')}</b><span>hommes</span></div>
-        <div class="fx-chiffre"><b>${nb('f')}</b><span>femmes</span></div>
+        <div class="fx-chiffre"><b>${nbQualifies(ch, 'm')}</b><span>hommes ${esc(crit.court)}</span></div>
+        <div class="fx-chiffre"><b>${nbQualifies(ch, 'f')}</b><span>femmes ${esc(crit.court)}</span></div>
       </div>
-      ${banniere ? `<div class="fx-logo" style="background-image:url('${esc(banniere)}')"></div>` : ''}
+      ${logo}
     </div>
     <div class="fx-bandeau">
-      <span><b>${ch.minima_ffa_publies ? 'Minima FFA et standards European Athletics' : 'Standards European Athletics'}</b>${ch.minima_ffa_publies ? '' : ' (minima FFA pas encore publiés)'}</span>
-      <span>Période : ${dateFr(p.debut, true)} → ${dateFr(p.fin, true)}${pc ? ` (combinées dès le ${dateFr(pc.debut, true)})` : ''}</span>
-      <span><b>PA</b> = standard / perf en plein air (épreuve équivalente sur le badge)</span>
+      <span class="fx-periodes"><b>Périodes</b>${periodes}</span>
+      ${ch.salle ? '<span><b>PA</b> = standard / perf en plein air (épreuve équivalente sur le badge)</span>' : ''}
     </div>
     <div class="fx-corps"><div class="fx-grille">${colonne('m')}${colonne('f')}</div></div>
     <div class="fx-pied">
@@ -616,13 +711,24 @@ function ajusterFiche(fiche) {
   }
 }
 
+// Le logo n'apparaît sur la fiche que si le fichier existe (sinon un cadre vide)
+function imageChargee(url) {
+  if (!url) return Promise.resolve(false);
+  return new Promise(ok => {
+    const img = new Image();
+    img.onload = () => ok(true);
+    img.onerror = () => ok(false);
+    img.src = url;
+  });
+}
+
 async function canvasFiche(ch) {
   libsPdf ??= Promise.all(LIBS_PDF.map(chargerScript)).catch(e => { libsPdf = null; throw e; });
   await libsPdf;
   await document.fonts.ready;
   const hote = document.createElement('div');
   hote.className = 'fx-hors-ecran';
-  hote.innerHTML = ficheHTML(ch);
+  hote.innerHTML = ficheHTML(ch, await imageChargee(ch.theme?.banniere));
   document.body.appendChild(hote);
   try {
     const fiche = hote.firstElementChild;
@@ -665,6 +771,7 @@ function choisirChampionnat(id) {
   ETAT.champ = ch.id;
   appliquerTheme(ch.theme || {});
   document.querySelectorAll('.onglet').forEach(o => o.setAttribute('aria-selected', o.dataset.id === ch.id));
+  history.replaceState(null, '', `#${ch.id}`);
   rendreChampionnat(ch);
 }
 
@@ -690,7 +797,10 @@ async function demarrer() {
       nav.innerHTML = config.championnats.map(c => `<button class="onglet" role="tab" data-id="${c.id}">${esc(c.onglet)}</button>`).join('');
       nav.querySelectorAll('.onglet').forEach(o => o.addEventListener('click', () => choisirChampionnat(o.dataset.id)));
     }
-    choisirChampionnat(config.championnats[0].id);
+    // Onglet : celui de l'adresse (#wch2027), sinon le prochain championnat à venir
+    const demande = config.championnats.find(c => `#${c.id}` === location.hash);
+    const prochain = config.championnats.find(c => jour(c.fin) >= aujourdhui());
+    choisirChampionnat((demande || prochain || config.championnats[0]).id);
     const boutonPdf = document.getElementById('btn-pdf');
     boutonPdf.addEventListener('click', telechargerFiche);
     boutonPdf.disabled = false;

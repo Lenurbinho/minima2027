@@ -3,8 +3,9 @@
 ## Objectif
 Détecter automatiquement les athlètes français ayant réalisé un minima pour les
 championnats internationaux 2027 et les afficher sur un site statique (GitHub Pages),
-mis à jour chaque jour. Premier championnat : **Europe en salle, Valencia, 4–7 mars 2027**.
-Les championnats jeunes de l'été 2027 s'ajouteront comme onglets supplémentaires.
+mis à jour chaque jour. Un onglet par championnat : **Europe en salle, Valence, 4–7 mars
+2027** (`eic2027`) et **Mondiaux, Pékin, 10–19 septembre 2027** (`wch2027`). D'autres
+championnats (jeunes de l'été 2027) s'ajouteront de la même façon.
 
 - Dépôt : `Lenurbinho/minima2027` (public) — site : https://lenurbinho.github.io/minima2027/
 - Projet de la saison précédente : `Lenurbinho/minima2026` (copie de référence locale
@@ -15,8 +16,16 @@ Les championnats jeunes de l'été 2027 s'ajouteront comme onglets supplémentai
 - ✅ Site (`index.html`) entièrement piloté par `data/championnats.json` + `data/achievements.json`.
 - ✅ Standards European Athletics Valencia 2027 saisis (règlement d'avril 2026,
   `references/EA_EIC2027_Qualification_System_avril2026.pdf`).
-- ⏳ **Minima et modalités FFA : pas encore publiés** — l'utilisateur les fournira.
-  Champ `ffa: null` partout et `minima_ffa_publies: false`.
+- ✅ Modalités FFA (documents informatifs de décembre 2026, texte officiel à venir) saisies
+  le 07/12/2026 pour Valence et Pékin : `references/FFA_modalites_*.pdf`. À revérifier
+  quand les textes officiels sortent (Pékin : « courant janvier »).
+  - Valence : le barème indique « minima EA du 22 février 2027 au 31 décembre 2027 :
+    7 pts », sans doute une coquille pour 2026 (la période EA finit le 21/02/2027) ;
+    saisi comme « minima EA 2026 » dans les règles affichées.
+  - Pékin : le texte donne les minima FFA des cat. 1-2 du 1er avril au 22 août 2027, mais
+    la frise du document fait démarrer le 5 000 m vers janvier : texte retenu.
+- Auriana Lazraq-Khlass (pentathlon 4634, 28/02/2026) a disparu des bilans FFA : elle est
+  suspendue (anti-dopage, info de l'utilisateur). Normal qu'elle n'apparaisse plus.
 - ✅ `scraper.py` (03/11/2026) : WA + FFA, salle + plein air, testé en réel (~1 min,
   152 requêtes, 34 qualifiés sur les standards EA, perfs de l'été 2026 et de fin d'hiver 2026).
 - ✅ Workflow quotidien GitHub Actions `mise-a-jour.yml` (03/11/2026), garde-fous et
@@ -40,13 +49,34 @@ minima étaient dupliqués entre le Python (`MINIMA_FFA`) et le HTML (`DATA`), a
 table `EVENT_MAPPING` pour réconcilier les noms : source de bugs, à ne pas reproduire.
 Les `id` d'épreuve (`60m`, `60mH`, `hauteur`, `combines`…) sont les mêmes partout.
 
-### Format de `achievements.json`
+### Critères (minima EA, WA, FFA…)
+Chaque championnat déclare ses `criteres` dans `championnats.json` : `id`, `court` (texte
+du badge), `label`, `seuil` (clé lue dans `epreuves[].{m,f}`, plus `<seuil>_plein_air` pour
+une équivalence plein air), `periodes` (par `groupe` d'épreuve, sinon `defaut` ; `null` =
+critère non applicable), `conditions` (ex. `["salle"]`), `principal` (celui qui compte les
+qualifiés). Le scraper évalue chaque perf contre chaque critère ; le site et la fiche PDF
+affichent un badge par critère rempli (ordre des critères = couleur du badge).
+- Valence : `ea` (période EA), `ea27` (EA depuis le 01/01/2027 = critère prioritaire FFA),
+  `ffa` (minima FFA, salle, 01/01-21/02/2027).
+- Pékin : `wa` (période WA selon l'épreuve), `wa27` (WA depuis le 01/04/2027, critère
+  prioritaire des cat. 1-2), `ffa` (périodes selon la catégorie, pas de marathon).
+- Hypothèse : pour les Mondiaux, les perfs en salle comptent avec le même minima (sauts,
+  poids, 400 m et plus). À reconfirmer avec le texte officiel.
+- `"salle": true` sur un championnat en salle : active les badges « plein air » (PA).
+
+### Format de `achievements.json` (version 2)
 ```json
-{ "maj": "2027-01-15T07:30:00+01:00",
+{ "version": 2, "maj": "2027-01-15T07:30+01:00",
   "championnats": { "eic2027": { "m": { "60m": [
-      { "nom": "Prénom NOM", "perf": "6.55", "date": "2027-02-14", "lieu": "Miramas (FRA)",
-        "source": "WA", "condition": "salle", "epreuve_realisee": null } ] }, "f": {} } } }
+      { "nom": "Prénom NOM", "criteres": {
+          "ea":  { "perf": "6.54", "date": "2026-02-28", "lieu": "Aubière (FRA)", "source": "WA",
+                   "condition": "salle", "epreuve_realisee": null },
+          "ffa": { "perf": "6.60", "date": "2027-01-24", "...": "..." } } } ] }, "f": {} } } }
 ```
+- Un athlète par épreuve, avec sa meilleure perf **pour chaque critère** (une perf de
+  2026 peut valoir l'EA et une autre de 2027 le FFA). Le site regroupe les critères remplis
+  par la même perf sur une seule ligne.
+- Si `version` change, le garde-fou ignore l'ancien fichier (pas de reprise possible).
 - `perf` au **format WA** (`6.55`, `1:45.12`, `8.17`, `6250`) : c'est le site qui formate
   l'affichage (`6"55`, `1'45"12`, `8.17`, `6250 pts`). Garder les centièmes seulement
   si la source les donne.
@@ -60,6 +90,9 @@ l'applique en variables CSS au changement d'onglet. Pour un nouveau championnat 
 l'utilisateur fournit une image ou un site officiel, on en extrait la palette et une
 police Google Fonts proche, on ajoute la bannière dans `assets/`.
 Valencia 2027 : bleus `#0b2a8f / #1748d6 / #2b8cff`, jaune `#f6b400`, police Outfit.
+Pékin 2027 (logo horizontal `assets/pekin2027.png`, 300 × 75 px, affiché à taille réelle sur
+fond blanc via `banniere_fond`) : rouge `#d62e2a`, bordeaux `#7a1420`, orange `#f08a1c`,
+magenta `#e3127c`, crème `#f6d9a0` (`hero_fort`, dates du bandeau), police Montserrat.
 
 ## Règlement European Athletics — Valencia 2027 (avril 2026)
 Déjà saisi dans `championnats.json`. Points qui comptent pour le scraper :
@@ -187,6 +220,9 @@ Déjà saisi dans `championnats.json`. Points qui comptent pour le scraper :
    dernier recours. Rendu par html2canvas puis jsPDF (chargés au premier clic, cdnjs) ;
    **pas de `color-mix()` dans les styles `.fx-*`**, html2canvas ne le lit pas. Mesuré :
    données réelles 11 px, 72 qualifiés 9,25 px, 144 qualifiés 8,25 px condensé.
+   Depuis l'ajout des Mondiaux (22 épreuves par genre) : seules les épreuves avec des
+   athlètes ont une ligne ; les épreuves vides sont regroupées en fin de colonne avec leur
+   standard principal (« Aucun athlète : 100 m 9"95 · … »). Taille plafonnée à 14 px.
 9. **Championnats jeunes été 2027** : nouveaux onglets, chacun avec la charte graphique
    et la police de son championnat.
 
