@@ -1,6 +1,6 @@
 {
  "version": 2,
- "maj": "2026-12-07T11:59+01:00",
+ "maj": "2026-12-07T12:16+01:00",
  "championnats": {
   "eic2027": {
    "m": {
@@ -510,19 +510,6 @@
         "date": "2026-04-12",
         "lieu": "Paris (FRA)",
         "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "Emmanuel ROUDOLFF-LEVISSE",
-      "criteres": {
-       "wa": {
-        "perf": "2:05:58",
-        "date": "2026-04-12",
-        "lieu": "Paris",
-        "source": "FFA",
         "condition": "plein_air",
         "epreuve_realisee": null
        }
