@@ -1,6 +1,6 @@
 {
  "version": 2,
- "maj": "2026-12-07T12:16+01:00",
+ "maj": "2026-12-08T08:15+01:00",
  "championnats": {
   "eic2027": {
    "m": {
@@ -53,6 +53,19 @@
         "perf": "7:35.71",
         "date": "2026-03-21",
         "lieu": "Toruń (POL)",
+        "source": "WA",
+        "condition": "salle",
+        "epreuve_realisee": null
+       }
+      }
+     },
+     {
+      "nom": "Titouan LE GRIX",
+      "criteres": {
+       "ea": {
+        "perf": "7:38.98",
+        "date": "2026-12-05",
+        "lieu": "Winston Salem, NC (USA)",
         "source": "WA",
         "condition": "salle",
         "epreuve_realisee": null
