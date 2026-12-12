@@ -1,6 +1,6 @@
 {
  "version": 2,
- "maj": "2026-12-11T12:06+01:00",
+ "maj": "2026-12-12T12:26+01:00",
  "championnats": {
   "eic2027": {
    "m": {
@@ -293,19 +293,6 @@
       }
      },
      {
-      "nom": "I-F",
-      "criteres": {
-       "ea": {
-        "perf": "17.29",
-        "date": "2026-05-31",
-        "lieu": "Forbach",
-        "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
       "nom": "Jonathan SEREMES",
       "criteres": {
        "ea": {
@@ -319,19 +306,6 @@
       }
      },
      {
-      "nom": "N-A",
-      "criteres": {
-       "ea": {
-        "perf": "17.25",
-        "date": "2026-03-14",
-        "lieu": "Fayetteville (USA)",
-        "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
       "nom": "Thomas GOGOIS",
       "criteres": {
        "ea": {
@@ -339,19 +313,6 @@
         "date": "2026-07-26",
         "lieu": "Albi (FRA)",
         "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "H-F",
-      "criteres": {
-       "ea": {
-        "perf": "17.02",
-        "date": "2026-07-26",
-        "lieu": "Albi",
-        "source": "FFA",
         "condition": "plein_air",
         "epreuve_realisee": null
        }
@@ -370,19 +331,6 @@
         "lieu": "Toruń (POL)",
         "source": "WA",
         "condition": "salle",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "BRE",
-      "criteres": {
-       "ea": {
-        "perf": "3:56.24",
-        "date": "2026-06-28",
-        "lieu": "Paris",
-        "source": "FFA",
-        "condition": "plein_air",
         "epreuve_realisee": null
        }
       }
@@ -412,19 +360,6 @@
         "date": "2026-07-24",
         "lieu": "Albi (FRA)",
         "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "OCC",
-      "criteres": {
-       "ea": {
-        "perf": "50.47",
-        "date": "2026-07-24",
-        "lieu": "Albi",
-        "source": "FFA",
         "condition": "plein_air",
         "epreuve_realisee": null
        }
@@ -470,45 +405,6 @@
         "epreuve_realisee": "100 m haies"
        }
       }
-     },
-     {
-      "nom": "H-F",
-      "criteres": {
-       "ea": {
-        "perf": "12.50",
-        "date": "2026-06-20",
-        "lieu": "George town (USA)",
-        "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": "100 m haies"
-       }
-      }
-     },
-     {
-      "nom": "PCA",
-      "criteres": {
-       "ea": {
-        "perf": "12.53",
-        "date": "2026-06-19",
-        "lieu": "Montgeron",
-        "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": "100 m haies"
-       }
-      }
-     },
-     {
-      "nom": "MAR",
-      "criteres": {
-       "ea": {
-        "perf": "12.60",
-        "date": "2026-07-03",
-        "lieu": "Tomblaine",
-        "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": "100 m haies"
-       }
-      }
      }
     ],
     "800m": [
@@ -539,19 +435,6 @@
       }
      },
      {
-      "nom": "I-F",
-      "criteres": {
-       "ea": {
-        "perf": "1:55.65",
-        "date": "2026-06-28",
-        "lieu": "Paris",
-        "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
       "nom": "Rénelle LAMOTE",
       "criteres": {
        "ea": {
@@ -559,19 +442,6 @@
         "date": "2026-06-28",
         "lieu": "Paris (FRA)",
         "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "OCC",
-      "criteres": {
-       "ea": {
-        "perf": "1:56.93",
-        "date": "2026-06-28",
-        "lieu": "Paris",
-        "source": "FFA",
         "condition": "plein_air",
         "epreuve_realisee": null
        }
@@ -608,19 +478,6 @@
       }
      },
      {
-      "nom": "PCA",
-      "criteres": {
-       "ea": {
-        "perf": "6.98",
-        "date": "2026-07-24",
-        "lieu": "Albi",
-        "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
       "nom": "Yanis DAVID",
       "criteres": {
        "ea": {
@@ -628,19 +485,6 @@
         "date": "2026-07-24",
         "lieu": "Albi (FRA)",
         "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "I-F",
-      "criteres": {
-       "ea": {
-        "perf": "6.86",
-        "date": "2026-07-24",
-        "lieu": "Albi",
-        "source": "FFA",
         "condition": "plein_air",
         "epreuve_realisee": null
        }
@@ -657,19 +501,6 @@
         "lieu": "Clermont-Ferrand (FRA)",
         "source": "WA",
         "condition": "salle",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "N-A",
-      "criteres": {
-       "ea": {
-        "perf": "4.76",
-        "date": "2026-02-22",
-        "lieu": "Clermont ferrand",
-        "source": "FFA",
-        "condition": "plein_air",
         "epreuve_realisee": null
        }
       }
