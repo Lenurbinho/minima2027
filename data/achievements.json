@@ -1,23 +1,10 @@
 {
  "version": 2,
- "maj": "2026-12-14T10:39+01:00",
+ "maj": "2026-12-15T16:38+01:00",
  "championnats": {
   "eic2027": {
    "m": {
     "1500m": [
-     {
-      "nom": "Romain MORNET",
-      "criteres": {
-       "ea": {
-        "perf": "3:35.24",
-        "date": "2026-02-22",
-        "lieu": "Toruń (POL)",
-        "source": "WA",
-        "condition": "salle",
-        "epreuve_realisee": null
-       }
-      }
-     },
      {
       "nom": "Azeddine HABZ",
       "criteres": {
@@ -47,39 +34,13 @@
     ],
     "3000m": [
      {
-      "nom": "Yann SCHRUB",
-      "criteres": {
-       "ea": {
-        "perf": "7:35.71",
-        "date": "2026-03-21",
-        "lieu": "Toruń (POL)",
-        "source": "WA",
-        "condition": "salle",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
       "nom": "Titouan LE GRIX",
       "criteres": {
        "ea": {
         "perf": "7:38.98",
         "date": "2026-12-05",
-        "lieu": "Winston Salem, NC (USA)",
-        "source": "WA",
-        "condition": "salle",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "Azeddine HABZ",
-      "criteres": {
-       "ea": {
-        "perf": "7:39.87",
-        "date": "2026-03-21",
-        "lieu": "Toruń (POL)",
-        "source": "WA",
+        "lieu": "Winston salem (USA)",
+        "source": "FFA",
         "condition": "salle",
         "epreuve_realisee": null
        }
@@ -157,19 +118,6 @@
       }
      },
      {
-      "nom": "Just KWAOU-MATHEY",
-      "criteres": {
-       "ea": {
-        "perf": "7.49",
-        "date": "2026-03-01",
-        "lieu": "Aubière (FRA)",
-        "source": "WA",
-        "condition": "salle",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
       "nom": "Romain LECOEUR",
       "criteres": {
        "ea": {
@@ -203,32 +151,6 @@
         "date": "2026-08-31",
         "lieu": "Tarente (ITA)",
         "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": "110 m haies"
-       }
-      }
-     },
-     {
-      "nom": "Erwann CINNA",
-      "criteres": {
-       "ea": {
-        "perf": "13.22",
-        "date": "2026-08-31",
-        "lieu": "Taranto (ITA)",
-        "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": "110 m haies"
-       }
-      }
-     },
-     {
-      "nom": "Theo PEDRE",
-      "criteres": {
-       "ea": {
-        "perf": "13.25",
-        "date": "2026-07-03",
-        "lieu": "Tomblaine (FRA)",
-        "source": "WA",
         "condition": "plein_air",
         "epreuve_realisee": "110 m haies"
        }
@@ -408,19 +330,6 @@
      }
     ],
     "800m": [
-     {
-      "nom": "Clara LIBERMAN",
-      "criteres": {
-       "ea": {
-        "perf": "1:59.50",
-        "date": "2026-02-22",
-        "lieu": "Toruń (POL)",
-        "source": "WA",
-        "condition": "salle",
-        "epreuve_realisee": null
-       }
-      }
-     },
      {
       "nom": "Anais BOURGOIN",
       "criteres": {
@@ -672,27 +581,6 @@
       }
      },
      {
-      "nom": "Pauline STEY",
-      "criteres": {
-       "wa": {
-        "perf": "1:31:12",
-        "date": "2026-08-15",
-        "lieu": "Birmingham (GBR)",
-        "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       },
-       "ffa": {
-        "perf": "1:31:12",
-        "date": "2026-08-15",
-        "lieu": "Birmingham (GBR)",
-        "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
       "nom": "N-A",
       "criteres": {
        "ffa": {
@@ -700,19 +588,6 @@
         "date": "2026-08-15",
         "lieu": "Birmingham (GBR)",
         "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "Ana DELAHAIE",
-      "criteres": {
-       "ffa": {
-        "perf": "1:33:32",
-        "date": "2026-08-15",
-        "lieu": "Birmingham (GBR)",
-        "source": "WA",
         "condition": "plein_air",
         "epreuve_realisee": null
        }
