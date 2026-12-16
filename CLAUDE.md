@@ -25,7 +25,8 @@ championnats (jeunes de l'été 2027) s'ajouteront de la même façon.
   - Pékin : le texte donne les minima FFA des cat. 1-2 du 1er avril au 22 août 2027, mais
     la frise du document fait démarrer le 5 000 m vers janvier : texte retenu.
 - Auriana Lazraq-Khlass (pentathlon 4634, 28/02/2026) a disparu des bilans FFA : elle est
-  suspendue (anti-dopage, info de l'utilisateur). Normal qu'elle n'apparaisse plus.
+  suspendue (anti-dopage, info de l'utilisateur). WA la liste toujours : elle est exclue
+  via `athletes_exclus` dans `championnats.json` (tout athlète à écarter s'y ajoute).
 - ✅ `scraper.py` (03/11/2026) : WA + FFA, salle + plein air, testé en réel (~1 min,
   152 requêtes, 34 qualifiés sur les standards EA, perfs de l'été 2026 et de fin d'hiver 2026).
 - ✅ Workflow quotidien GitHub Actions `mise-a-jour.yml` (03/11/2026), garde-fous et
@@ -114,18 +115,31 @@ Déjà saisi dans `championnats.json`. Points qui comptent pour le scraper :
 ## Leçons apprises en 2026 (ne pas réapprendre à la dure)
 
 ### World Athletics (toplists)
-- ⚠️ **Refonte du site WA (14-15/12/2026)** : les adresses `/records/toplists/...`
-  redirigent vers `/en/stats/top-lists`, dont le tableau est chargé en JavaScript par une
-  « server action » Next.js (POST avec en-tête `next-action`, corps JSON : `season`,
-  `disciplineId` (ex. 10229501 = 800 m H), `areaScope: "federation"`, `regionCode: "FRA"`,
-  `ageCategory`, `timing`, `windReading`, `bestResultsOnly`, `page`, `pageSize`,
-  `startDate`, `endDate`). Les épreuves en salle y sont des disciplines à part
-  (« 800 metres short track »). Le scraper signale la panne (erreur « toplist WA
-  indisponible ») ; en attendant, seule la FFA alimente le site, avec ses limites (une
-  perf par athlète et par saison, noms sans accents). Utiliser ce point d'accès interne
-  demande l'accord explicite de l'utilisateur (refusé par le contrôle des permissions le
-  16/12/2026 sans cet accord).
-- URL type : `https://worldathletics.org/records/toplists/{famille}/{slug}/all/{men|women}/{senior|u20|u18}/{année}?regionType=countries&region=fra&timing=electronic&windReading=regular&page={n}&bestResultsOnly=false&maxResultsByCountry=all`
+- **Nouveau site WA (refonte du 14-15/12/2026), intégré le 16/12/2026 avec l'accord de
+  l'utilisateur** : les adresses `/records/toplists/...` n'existent plus. Les bilans de
+  `https://www.worldathletics.org/en/stats/top-lists` sont chargés par une « server
+  action » Next.js : POST sur cette adresse, en-têtes `Accept: text/x-component` et
+  `next-action: <identifiant>`, corps JSON `[{"mode":"season","season":"2026",
+  "disciplineId":"10229501","areaScope":"federation","regionCode":"FRA",
+  "ageCategory":"senior","timing":"automatic","windReading":"regular",
+  "bestResultsOnly":false,"limitByCountry":"all","page":1,"pageSize":100,
+  "startDate":"","endDate":""}]`. Réponse au format React Server Components : la ligne
+  `1:` contient le JSON (`pagination`, `data.results[]` avec `result`, `ISODate`,
+  `venue`, `athlete.name`, `athlete.ISOBirthDate`) ; le lire avec `strict=False`.
+  - Ce n'est **pas une API publique** : l'identifiant d'action change à chaque mise à jour
+    du site. `action_wa()` le retrouve dans les scripts de la page (déclaration
+    `createServerReference("…", …, "getTopListsData")`) et le renouvelle si une réponse
+    est inattendue. Si WA change davantage, le scraper lève « réponse WA inattendue » :
+    le garde-fou garde les données et le résumé du run le signale.
+  - Identifiants de disciplines : table `"disc-<id>": {"standard": "Men's 800 metres"}`
+    dans le HTML de la page ; ceux utilisés sont dans `SOURCES` (vérifiés le 16/12/2026).
+    Salle et plein air sont des disciplines séparées pour les courses du 200 m au 3 000 m
+    (« short track ») ; les sauts et le poids ont une liste mixte où `(i)` reste fiable.
+    Le champ `environment` vaut « outdoor » même pour des perfs en salle : l'ignorer.
+  - **Le 60 m haies senior n'existe pas sur le nouveau site WA** (seulement 99 cm et
+    91,4 cm pour les jeunes) : il ne vient que de la FFA (une perf par saison) et des
+    équivalences 110 / 100 m haies. À revérifier de temps en temps.
+- Ancien site (jusqu'au 14/12/2026) : `https://worldathletics.org/records/toplists/{famille}/{slug}/all/{men|women}/senior/{année}?regionType=countries&region=fra&...&bestResultsOnly=false&maxResultsByCountry=all`. Les principes ci-dessous restent valables avec le nouveau site.
   - Bilans WA en **année civile** : novembre-décembre 2026 sont dans la liste 2026,
     janvier-février 2027 dans la liste 2027 → interroger les deux.
   - `bestResultsOnly=false` est **indispensable** : sinon seule la meilleure perf de

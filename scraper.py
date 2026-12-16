@@ -11,6 +11,7 @@ Usage : python scraper.py
 import json
 import re
 import sys
+import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
@@ -36,7 +37,7 @@ CHRONO_ELECTRONIQUE_OBLIGATOIRE = {"60m", "100m", "200m", "400m", "800m", "60mH"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Sources par épreuve
-#   mode "salle"        : épreuve ou code de salle (60 m, 60 m haies, codes FFA « Salle ») :
+#   mode "salle"        : liste de salle (WA « short track », 60 m, codes FFA « Salle ») :
 #                         toute perf compte avec le standard salle, mention (i) ou pas
 #                         (la FFA ne la met pas sur ses codes salle d'épreuves combinées)
 #   mode "plein_air"    : code FFA plein air d'un concours (seuil : standard unique)
@@ -45,89 +46,77 @@ CHRONO_ELECTRONIQUE_OBLIGATOIRE = {"60m", "100m", "200m", "400m", "800m", "60mH"
 #                         unique pour les sauts et le poids)
 #   mode "plein_air_eq" : épreuve équivalente (100 m pour le 60 m…), standard plein air
 #
-# WA : les segments indoor / outdoor / all de l'URL renvoient la même liste (vérifié le
-# 03/11/2026) → une seule liste "all" par année civile, la salle se lit à "(i)" dans le lieu.
+# WA (site refondu en décembre 2026) : une discipline = un identifiant, hommes et femmes
+# séparés. Les courses du 200 m au 3 000 m ont une liste plein air (qui contient aussi
+# quelques perfs (i) de pistes surdimensionnées) et une liste « short track » ; les sauts et
+# le poids ont une seule liste mixte. Identifiants vérifiés le 16/12/2026 sur les bilans
+# français 2026. Le 60 m haies senior n'existe plus sur le nouveau site WA (seules les
+# versions jeunes y sont) : pour lui, la FFA et les équivalences 110 / 100 m haies.
 # ─────────────────────────────────────────────────────────────────────────────
-def WA(slug, mode):
-    return {"src": "WA", "slug": slug, "mode": mode}
+def WA(discipline, mode):
+    return {"src": "WA", "discipline": discipline, "mode": mode}
 
 
 def FFA(code, mode):
     return {"src": "FFA", "code": code, "mode": mode}
 
 
-def _course_identique(slug_wa, codes_ffa):
-    return [WA(slug_wa, "auto")] + [FFA(c, m) for c, m in codes_ffa]
+def _par_genre(m, f):
+    return {"m": m, "f": f}
 
 
-def _concours(slug_wa, code_salle, code_plein_air):
-    return [WA(slug_wa, "auto"), FFA(code_salle, "salle"), FFA(code_plein_air, "plein_air")]
+def _course(wa_plein_air, wa_salle, codes_ffa):
+    """Course avec une liste WA plein air (mode auto), une liste salle éventuelle, et la FFA."""
+    sources = [WA(wa_plein_air, "auto")] + ([WA(wa_salle, "salle")] if wa_salle else [])
+    return sources + [FFA(c, m) for c, m in codes_ffa]
+
+
+def _concours(wa_mixte, code_salle, code_plein_air):
+    return [WA(wa_mixte, "auto"), FFA(code_salle, "salle"), FFA(code_plein_air, "plein_air")]
 
 
 SOURCES = {
-    "60m": {g: [WA("sprints/60-metres", "salle"), WA("sprints/100-metres", "plein_air_eq"),
-                FFA(106, "salle"), FFA(110, "plein_air_eq")] for g in ("m", "f")},
-    "400m":  {g: _course_identique("sprints/400-metres", [(140, "auto")]) for g in ("m", "f")},
-    "800m":  {g: _course_identique("middlelong/800-metres", [(208, "auto")]) for g in ("m", "f")},
-    "1500m": {g: _course_identique("middlelong/1500-metres", [(215, "auto")]) for g in ("m", "f")},
-    "3000m": {g: _course_identique("middlelong/3000-metres", [(230, "auto"), (231, "salle")]) for g in ("m", "f")},
-    "60mH": {
-        "m": [WA("hurdles/60-metres-hurdles", "salle"), WA("hurdles/110-metres-hurdles", "plein_air_eq"),
-              FFA(354, "salle"), FFA(313, "plein_air_eq")],
-        "f": [WA("hurdles/60-metres-hurdles", "salle"), WA("hurdles/100-metres-hurdles", "plein_air_eq"),
-              FFA(351, "salle"), FFA(310, "plein_air_eq")],
-    },
-    "hauteur":  {g: _concours("jumps/high-jump", 511, 501) for g in ("m", "f")},
-    "perche":   {g: _concours("jumps/pole-vault", 512, 502) for g in ("m", "f")},
-    "longueur": {g: _concours("jumps/long-jump", 513, 503) for g in ("m", "f")},
-    "triple":   {g: _concours("jumps/triple-jump", 514, 504) for g in ("m", "f")},
-    "poids": {
-        "m": _concours("throws/shot-put", 657, 607),   # 7,26 kg
-        "f": _concours("throws/shot-put", 654, 604),   # 4 kg
-    },
-    "combines": {
-        # WA n'a pas de liste française des combinées en salle : la FFA s'en charge (716 / 714)
-        "m": [WA("combined-events/heptathlon", "salle"), WA("combined-events/decathlon", "plein_air_eq"),
-              FFA(716, "salle"), FFA(710, "plein_air_eq")],
-        "f": [WA("combined-events/pentathlon", "salle"), WA("combined-events/heptathlon", "plein_air_eq"),
-              FFA(714, "salle"), FFA(717, "plein_air_eq")],
-    },
+    # ── Épreuves de salle (Europe en salle) ──
+    "60m": _par_genre(
+        [WA(10229683, "salle"), WA(10229630, "plein_air_eq"), FFA(106, "salle"), FFA(110, "plein_air_eq")],
+        [WA(10229684, "salle"), WA(10229509, "plein_air_eq"), FFA(106, "salle"), FFA(110, "plein_air_eq")]),
+    "400m":  _par_genre(_course(10229631, 10229554, [(140, "auto")]), _course(10229511, 10229577, [(140, "auto")])),
+    "800m":  _par_genre(_course(10229501, 10229556, [(208, "auto")]), _course(10229512, 10229579, [(208, "auto")])),
+    "1500m": _par_genre(_course(10229502, 10229558, [(215, "auto")]), _course(10229513, 10229581, [(215, "auto")])),
+    "3000m": _par_genre(_course(10229607, 10229560, [(230, "auto"), (231, "salle")]),
+                        _course(10229519, 10229584, [(230, "auto"), (231, "salle")])),
+    "60mH": _par_genre(
+        [WA(10229611, "plein_air_eq"), FFA(354, "salle"), FFA(313, "plein_air_eq")],    # 106,7 cm
+        [WA(10229522, "plein_air_eq"), FFA(351, "salle"), FFA(310, "plein_air_eq")]),   # 84 cm
+    "hauteur":  _par_genre(_concours(10229615, 511, 501), _concours(10229526, 511, 501)),
+    "perche":   _par_genre(_concours(10229616, 512, 502), _concours(10229527, 512, 502)),
+    "longueur": _par_genre(_concours(10229617, 513, 503), _concours(10229528, 513, 503)),
+    "triple":   _par_genre(_concours(10229618, 514, 504), _concours(10229529, 514, 504)),
+    "poids":    _par_genre(_concours(10229619, 657, 607),     # 7,26 kg
+                           _concours(10229530, 654, 604)),    # 4 kg
+    "combines": _par_genre(
+        [WA(10229571, "salle"), WA(10229629, "plein_air_eq"), FFA(716, "salle"), FFA(710, "plein_air_eq")],   # hepta salle / déca
+        [WA(10229595, "salle"), WA(10229536, "plein_air_eq"), FFA(714, "salle"), FFA(717, "plein_air_eq")]),  # penta salle / hepta
     # ── Épreuves des championnats en plein air (Mondiaux) ──
-    "100m":  {g: _course_identique("sprints/100-metres", [(110, "auto")]) for g in ("m", "f")},
-    "200m":  {g: _course_identique("sprints/200-metres", [(120, "auto")]) for g in ("m", "f")},
-    "5000m": {g: _course_identique("middlelong/5000-metres", [(250, "auto")]) for g in ("m", "f")},
-    "10000m": {g: _course_identique("middlelong/10000-metres", [(260, "auto")]) for g in ("m", "f")},
-    "marathon": {g: _course_identique("road-running/marathon", [(295, "auto")]) for g in ("m", "f")},
-    "haies": {
-        "m": _course_identique("hurdles/110-metres-hurdles", [(313, "auto")]),   # 106 cm
-        "f": _course_identique("hurdles/100-metres-hurdles", [(310, "auto")]),   # 84 cm
-    },
-    "400mH": {
-        "m": _course_identique("hurdles/400-metres-hurdles", [(342, "auto")]),   # 91 cm
-        "f": _course_identique("hurdles/400-metres-hurdles", [(340, "auto")]),   # 76 cm
-    },
-    "3000mSt": {
-        "m": _course_identique("middlelong/3000-metres-steeplechase", [(430, "auto")]),
-        "f": _course_identique("middlelong/3000-metres-steeplechase", [(431, "auto")]),
-    },
-    "disque": {
-        "m": _course_identique("throws/discus-throw", [(620, "auto")]),    # 2 kg
-        "f": _course_identique("throws/discus-throw", [(610, "auto")]),    # 1 kg
-    },
-    "marteau": {
-        "m": _course_identique("throws/hammer-throw", [(637, "auto")]),    # 7,26 kg
-        "f": _course_identique("throws/hammer-throw", [(634, "auto")]),    # 4 kg
-    },
-    "javelot": {
-        "m": _course_identique("throws/javelin-throw", [(681, "auto")]),   # 800 g
-        "f": _course_identique("throws/javelin-throw", [(660, "auto")]),   # 600 g
-    },
-    "combines_pa": {
-        "m": _course_identique("combined-events/decathlon", [(710, "auto")]),
-        "f": _course_identique("combined-events/heptathlon", [(717, "auto")]),
-    },
-    "semi_marche": {g: _course_identique("race-walks/half-marathon-race-walk", [(972, "auto")]) for g in ("m", "f")},
-    "marathon_marche": {g: _course_identique("race-walks/marathon-race-walk", [(979, "auto")]) for g in ("m", "f")},
+    "100m":  _par_genre(_course(10229630, None, [(110, "auto")]), _course(10229509, None, [(110, "auto")])),
+    "200m":  _par_genre(_course(10229605, None, [(120, "auto")]), _course(10229510, None, [(120, "auto")])),
+    "5000m": _par_genre(_course(10229609, None, [(250, "auto")]), _course(10229514, None, [(250, "auto")])),
+    "10000m": _par_genre(_course(10229610, None, [(260, "auto")]), _course(10229521, None, [(260, "auto")])),
+    "marathon": _par_genre(_course(10229634, None, [(295, "auto")]), _course(10229534, None, [(295, "auto")])),
+    "haies":   _par_genre(_course(10229611, None, [(313, "auto")]),     # 110 m haies, 106,7 cm
+                          _course(10229522, None, [(310, "auto")])),    # 100 m haies, 84 cm
+    "400mH":   _par_genre(_course(10229612, None, [(342, "auto")]), _course(10229523, None, [(340, "auto")])),
+    "3000mSt": _par_genre(_course(10229614, None, [(430, "auto")]), _course(10229524, None, [(431, "auto")])),
+    "disque":  _par_genre(_course(10229620, None, [(620, "auto")]),     # 2 kg
+                          _course(10229531, None, [(610, "auto")])),    # 1 kg
+    "marteau": _par_genre(_course(10229621, None, [(637, "auto")]),     # 7,26 kg
+                          _course(10229532, None, [(634, "auto")])),    # 4 kg
+    "javelot": _par_genre(_course(10229636, None, [(681, "auto")]),     # 800 g
+                          _course(10229533, None, [(660, "auto")])),    # 600 g
+    "combines_pa": _par_genre(_course(10229629, None, [(710, "auto")]),   # décathlon
+                              _course(10229536, None, [(717, "auto")])),  # heptathlon
+    "semi_marche": _par_genre(_course(10230472, None, [(972, "auto")]), _course(10230473, None, [(972, "auto")])),
+    "marathon_marche": _par_genre(_course(10230474, None, [(979, "auto")]), _course(10230475, None, [(979, "auto")])),
 }
 
 
@@ -239,65 +228,85 @@ def passe_seuil(v, seuil, type_epreuve):
     return v <= seuil if type_epreuve == "course" else v >= seuil
 
 
-def fetch_wa(slug, genre, annee, seuil_large, type_epreuve, pages_max=10):
-    """Toplist WA d'une année civile : France, salle + plein air, toutes les perfs (pas
-    seulement la meilleure par athlète). Pages de 100 lignes : on les enchaîne et on
-    s'arrête dès qu'une perf ne passe plus le seuil (liste triée par valeur)."""
+# World Athletics : depuis la refonte de décembre 2026, les toplists de
+# https://www.worldathletics.org/en/stats/top-lists sont chargées par une « server action »
+# Next.js (POST avec l'en-tête next-action). Ce n'est pas une API publique : son identifiant
+# change quand WA met son site à jour, on le retrouve donc à chaque run dans les scripts de
+# la page (déclaration « getTopListsData »). Utilisation validée par l'utilisateur le 16/12/2026.
+WA_PAGE = "https://www.worldathletics.org/en/stats/top-lists"
+_action_wa = {"id": None}
+_verrou_wa = threading.Lock()
+
+
+def action_wa(renouveler=False):
+    """Identifiant de l'action getTopListsData, cherché dans les scripts de la page."""
+    with _verrou_wa:
+        if _action_wa["id"] and not renouveler:
+            return _action_wa["id"]
+        html = requests.get(WA_PAGE, headers=HEADERS, timeout=30).text
+        for script in sorted(set(re.findall(r"/en/_next/static/chunks/[\w\-]+\.js", html))):
+            js = requests.get("https://www.worldathletics.org" + script, headers=HEADERS, timeout=30).text
+            m = re.search(r'createServerReference\)\("([0-9a-f]{40,})"[^;]{0,200}?"getTopListsData"', js)
+            if m:
+                _action_wa["id"] = m.group(1)
+                return _action_wa["id"]
+        raise RuntimeError("action getTopListsData introuvable dans les scripts du site WA")
+
+
+def _appel_wa(discipline, annee, page, renouveler=False):
+    """Une page (100 perfs) de la toplist d'une discipline : France, toutes les perfs."""
+    corps = [{"mode": "season", "season": str(annee), "disciplineId": str(discipline),
+              "areaScope": "federation", "regionCode": "FRA", "ageCategory": "senior",
+              "timing": "automatic", "windReading": "regular", "bestResultsOnly": False,
+              "limitByCountry": "all", "page": page, "pageSize": 100, "startDate": "", "endDate": ""}]
+    entetes = {**HEADERS, "Accept": "text/x-component", "Content-Type": "text/plain;charset=UTF-8",
+               "next-action": action_wa(renouveler)}
+    r = requests.post(WA_PAGE, headers=entetes, data=json.dumps(corps), timeout=40)
+    r.encoding = "utf-8"
+    m = re.search(r"(?:^|\n)1:", r.text) if r.ok else None
+    if not m:
+        if not renouveler:   # identifiant périmé (WA a mis son site à jour) : on le recherche
+            return _appel_wa(discipline, annee, page, renouveler=True)
+        raise RuntimeError(f"réponse WA inattendue (HTTP {r.status_code})")
+    # Format « React Server Components » : la ligne « 1: » porte le JSON des résultats ;
+    # strict=False tolère les retours à la ligne bruts dans certains textes.
+    donnees, _ = json.JSONDecoder(strict=False).raw_decode(r.text, m.end())
+    return donnees
+
+
+def fetch_wa(discipline, genre, annee, seuil_large, type_epreuve, pages_max=30):
+    """Toplist WA d'une année civile (France, toutes les perfs et pas seulement la
+    meilleure par athlète), triée par valeur : on enchaîne les pages de 100 et on s'arrête
+    dès qu'une perf ne passe plus le seuil."""
     resultats = []
     for page in range(1, pages_max + 1):
-        lignes, fini = _page_wa(slug, genre, annee, page, seuil_large, type_epreuve)
-        resultats += lignes
-        if fini:
+        donnees = _appel_wa(discipline, annee, page)
+        lignes = (donnees.get("data") or {}).get("results") or []
+        for ligne in lignes:
+            perf = nettoyer_perf_wa(str(ligne.get("result", "")))
+            v = valeur(perf)
+            if v is None:
+                continue
+            if not passe_seuil(v, seuil_large, type_epreuve):
+                return resultats
+            athlete = ligne.get("athlete") or {}
+            lieu_brut = ligne.get("venue") or ""
+            naissance = (athlete.get("ISOBirthDate") or "")[:4]
+            resultats.append({
+                "nom": " ".join(str(athlete.get("name", "")).split()),
+                "perf": perf,
+                "valeur": v,
+                "date": date.fromisoformat(ligne["ISODate"]) if ligne.get("ISODate") else None,
+                "lieu": lieu_wa(lieu_brut),
+                "naissance": int(naissance) if naissance.isdigit() else None,
+                "source": "WA",
+                "salle": "(i)" in lieu_brut,
+                "manuel": False,
+            })
+        pagination = donnees.get("pagination") or {}
+        if not lignes or page >= (pagination.get("totalPages") or 0):
             break
     return resultats
-
-
-def _page_wa(slug, genre, annee, page, seuil_large, type_epreuve):
-    """Lit une page de toplist WA. Retourne (perfs, fini) ; fini = rien d'utile après."""
-    sexe = "women" if genre == "f" else "men"
-    url = (f"https://worldathletics.org/records/toplists/{slug}/all/{sexe}/senior/{annee}"
-           "?regionType=countries&region=fra&timing=electronic&windReading=regular"
-           f"&page={page}&bestResultsOnly=false&maxResultsByCountry=all")
-    r = requests.get(url, headers=HEADERS, timeout=30)
-    r.raise_for_status()
-    # Depuis la refonte du site WA (décembre 2026), ces adresses redirigent vers
-    # /en/stats/top-lists, dont les données arrivent en JavaScript : on le signale comme
-    # une erreur (le garde-fou garde alors les données précédentes) plutôt qu'une liste vide.
-    if "/records/toplists/" not in r.url:
-        raise RuntimeError(f"toplist WA indisponible (redirigée vers {r.url.split('?')[0]})")
-    soup = BeautifulSoup(r.content, "html.parser")
-    table = soup.find("table", {"class": "records-table"})
-    if not table or not table.find("tbody"):
-        return [], True
-    entetes = [th.get_text(strip=True).lower() for th in table.find("thead").find_all("th")]
-    col = {nom: entetes.index(nom) for nom in ("mark", "competitor", "dob", "venue", "date") if nom in entetes}
-
-    resultats = []
-    lignes = table.find("tbody").find_all("tr")
-    for ligne in lignes:
-        cells = ligne.find_all("td")
-        if len(cells) <= max(col.values()):
-            continue
-        lieu_brut = cells[col["venue"]].get_text(" ", strip=True)
-        perf = nettoyer_perf_wa(cells[col["mark"]].get_text(strip=True))
-        v = valeur(perf)
-        if v is None:
-            continue
-        if not passe_seuil(v, seuil_large, type_epreuve):
-            return resultats, True
-        dob = re.search(r"(19|20)\d{2}", cells[col["dob"]].get_text()) if "dob" in col else None
-        resultats.append({
-            "nom": " ".join(cells[col["competitor"]].get_text(" ", strip=True).split()),
-            "perf": perf,
-            "valeur": v,
-            "date": date_wa(cells[col["date"]].get_text(strip=True)),
-            "lieu": lieu_wa(lieu_brut),
-            "naissance": int(dob.group(0)) if dob else None,
-            "source": "WA",
-            "salle": "(i)" in lieu_brut,
-            "manuel": False,
-        })
-    return resultats, len(lignes) < 100
 
 
 def fetch_ffa(code, genre, annee, seuil_large, type_epreuve):
@@ -390,7 +399,7 @@ def annees_a_lire(champ, ep):
 
 
 def cle_source(src):
-    return (src["src"], src.get("slug") or src.get("code"))
+    return (src["src"], src.get("discipline") or src.get("code"))
 
 
 def planifier(config):
@@ -422,7 +431,7 @@ def executer(lecture):
     large = max(lecture["seuils"]) if type_epreuve == "course" else min(lecture["seuils"])
     try:
         if src["src"] == "WA":
-            lignes = fetch_wa(src["slug"], genre, annee, large, type_epreuve)
+            lignes = fetch_wa(src["discipline"], genre, annee, large, type_epreuve)
         else:
             lignes = fetch_ffa(src["code"], genre, annee, large, type_epreuve)
         return lecture, lignes, None
@@ -511,6 +520,8 @@ def main():
     with ThreadPoolExecutor(max_workers=6) as pool:
         reponses = list(pool.map(executer, lectures))
 
+    # Athlètes à ne jamais afficher (suspension…), quelle que soit la source
+    exclus = {cle_athlete(a["nom"]) for a in config.get("athletes_exclus", [])}
     par_champ = {c["id"]: {} for c in config["championnats"]}   # champ → (genre, épreuve) → clé → athlète
     en_echec = {c["id"]: set() for c in config["championnats"]}
     for lecture, lignes, erreur in reponses:
@@ -529,6 +540,8 @@ def main():
                     if not q:
                         continue
                     cle = cle_athlete(q["nom"])
+                    if cle in exclus:
+                        continue
                     athlete = athletes.setdefault(cle, {"nom": q["nom"], "criteres": {}})
                     if q["source"] == "WA":
                         athlete["nom"] = q["nom"]   # WA : prénoms complets (la FFA les tronque)

@@ -1,6 +1,9 @@
 {
   "_doc": "Source unique de vérité : lue par index.html ET par scraper.py. Valeurs de perf au format WA (6.58, 1:45.60, 2:06:00, 8.17, 6250). Chaque critère (minima EA/WA/FFA…) lit son seuil dans epreuves[].{m,f}[critere.seuil] (+ '<seuil>_plein_air' pour l'équivalence plein air) et sa période dans critere.periodes[epreuve.groupe] (sinon 'defaut' ; null = critère non applicable à ce groupe).",
   "saison": "Saison 2027",
+  "athletes_exclus": [
+    { "nom": "Auriana LAZRAQ-KHLASS", "raison": "Suspendue pour infraction à la législation anti-dopage (information de l'utilisateur, 07/12/2026)" }
+  ],
   "championnats": [
     {
       "id": "eic2027",
