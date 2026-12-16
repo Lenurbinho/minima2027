@@ -57,6 +57,11 @@ def WA(discipline, mode):
     return {"src": "WA", "discipline": discipline, "mode": mode}
 
 
+def WA_NOM(nom, mode):
+    """Discipline WA désignée par son nom, cherchée à chaque run (voir resoudre_sources_wa)."""
+    return {"src": "WA", "nom": nom, "mode": mode}
+
+
 def FFA(code, mode):
     return {"src": "FFA", "code": code, "mode": mode}
 
@@ -86,8 +91,10 @@ SOURCES = {
     "3000m": _par_genre(_course(10229607, 10229560, [(230, "auto"), (231, "salle")]),
                         _course(10229519, 10229584, [(230, "auto"), (231, "salle")])),
     "60mH": _par_genre(
-        [WA(10229611, "plein_air_eq"), FFA(354, "salle"), FFA(313, "plein_air_eq")],    # 106,7 cm
-        [WA(10229522, "plein_air_eq"), FFA(351, "salle"), FFA(310, "plein_air_eq")]),   # 84 cm
+        [WA_NOM("Men's 60 metres hurdles", "salle"), WA(10229611, "plein_air_eq"),
+         FFA(354, "salle"), FFA(313, "plein_air_eq")],    # 106,7 cm
+        [WA_NOM("Women's 60 metres hurdles", "salle"), WA(10229522, "plein_air_eq"),
+         FFA(351, "salle"), FFA(310, "plein_air_eq")]),   # 84 cm
     "hauteur":  _par_genre(_concours(10229615, 511, 501), _concours(10229526, 511, 501)),
     "perche":   _par_genre(_concours(10229616, 512, 502), _concours(10229527, 512, 502)),
     "longueur": _par_genre(_concours(10229617, 513, 503), _concours(10229528, 513, 503)),
@@ -234,44 +241,129 @@ def passe_seuil(v, seuil, type_epreuve):
 # change quand WA met son site à jour, on le retrouve donc à chaque run dans les scripts de
 # la page (déclaration « getTopListsData »). Utilisation validée par l'utilisateur le 16/12/2026.
 WA_PAGE = "https://www.worldathletics.org/en/stats/top-lists"
-_action_wa = {"id": None}
+# id : identifiant de l'action ; renouvele : déjà recherché à nouveau pendant ce run ;
+# panne : raison si WA est inutilisable (coupe-circuit : on n'insiste pas, la FFA prend le
+# relais et le garde-fou conserve les données précédentes) ; html : page, pour la table
+# des disciplines.
+_etat_wa = {"id": None, "renouvele": False, "panne": None, "html": None}
 _verrou_wa = threading.Lock()
 
 
-def action_wa(renouveler=False):
-    """Identifiant de l'action getTopListsData, cherché dans les scripts de la page."""
+def _panne_wa(raison):
+    _etat_wa["panne"] = _etat_wa["panne"] or raison
+    raise RuntimeError(_etat_wa["panne"])
+
+
+def _get_wa(url):
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=25)
+    except requests.RequestException as e:
+        _panne_wa(f"site WA injoignable ({type(e).__name__})")
+    if r.status_code in (403, 429, 503):
+        _panne_wa(f"site WA refuse les requêtes (HTTP {r.status_code})")
+    r.raise_for_status()
+    r.encoding = "utf-8"
+    return r.text
+
+
+def page_wa():
+    """HTML de la page des bilans (scripts et table des disciplines), lu une fois par run."""
     with _verrou_wa:
-        if _action_wa["id"] and not renouveler:
-            return _action_wa["id"]
-        html = requests.get(WA_PAGE, headers=HEADERS, timeout=30).text
+        if _etat_wa["panne"]:
+            raise RuntimeError(_etat_wa["panne"])
+        if _etat_wa["html"] is None:
+            _etat_wa["html"] = _get_wa(WA_PAGE)
+        return _etat_wa["html"]
+
+
+def action_wa(renouveler=False):
+    """Identifiant de l'action getTopListsData, cherché dans les scripts de la page.
+    Recherché à nouveau au plus une fois par run si une réponse est inattendue."""
+    html = page_wa()
+    with _verrou_wa:
+        if _etat_wa["panne"]:
+            raise RuntimeError(_etat_wa["panne"])
+        if _etat_wa["id"] and not (renouveler and not _etat_wa["renouvele"]):
+            return _etat_wa["id"]
+        if renouveler:
+            _etat_wa["renouvele"] = True
+            html = _etat_wa["html"] = _get_wa(WA_PAGE)
         for script in sorted(set(re.findall(r"/en/_next/static/chunks/[\w\-]+\.js", html))):
-            js = requests.get("https://www.worldathletics.org" + script, headers=HEADERS, timeout=30).text
+            js = _get_wa("https://www.worldathletics.org" + script)
             m = re.search(r'createServerReference\)\("([0-9a-f]{40,})"[^;]{0,200}?"getTopListsData"', js)
             if m:
-                _action_wa["id"] = m.group(1)
-                return _action_wa["id"]
-        raise RuntimeError("action getTopListsData introuvable dans les scripts du site WA")
+                _etat_wa["id"] = m.group(1)
+                return _etat_wa["id"]
+        _panne_wa("action getTopListsData introuvable dans les scripts du site WA")
+
+
+def disciplines_wa():
+    """Table des disciplines du site WA : nom (« Men's 60 metres hurdles ») → identifiants."""
+    table = {}
+    for ident, nom in re.findall(r'"disc-(\d+)":\{"standard":"([^"]+)"', page_wa().replace('\\"', '"')):
+        table.setdefault(nom, []).append(ident)
+    return table
 
 
 def _appel_wa(discipline, annee, page, renouveler=False):
     """Une page (100 perfs) de la toplist d'une discipline : France, toutes les perfs."""
+    if _etat_wa["panne"]:
+        raise RuntimeError(_etat_wa["panne"])
     corps = [{"mode": "season", "season": str(annee), "disciplineId": str(discipline),
               "areaScope": "federation", "regionCode": "FRA", "ageCategory": "senior",
               "timing": "automatic", "windReading": "regular", "bestResultsOnly": False,
               "limitByCountry": "all", "page": page, "pageSize": 100, "startDate": "", "endDate": ""}]
     entetes = {**HEADERS, "Accept": "text/x-component", "Content-Type": "text/plain;charset=UTF-8",
                "next-action": action_wa(renouveler)}
-    r = requests.post(WA_PAGE, headers=entetes, data=json.dumps(corps), timeout=40)
+    try:
+        r = requests.post(WA_PAGE, headers=entetes, data=json.dumps(corps), timeout=25)
+    except requests.RequestException as e:
+        _panne_wa(f"site WA injoignable ({type(e).__name__})")
+    if r.status_code in (403, 429, 503):
+        _panne_wa(f"site WA refuse les requêtes (HTTP {r.status_code})")
     r.encoding = "utf-8"
     m = re.search(r"(?:^|\n)1:", r.text) if r.ok else None
     if not m:
-        if not renouveler:   # identifiant périmé (WA a mis son site à jour) : on le recherche
+        if not renouveler and not _etat_wa["renouvele"]:   # identifiant périmé (site mis à jour)
             return _appel_wa(discipline, annee, page, renouveler=True)
-        raise RuntimeError(f"réponse WA inattendue (HTTP {r.status_code})")
+        _panne_wa(f"réponse WA inattendue (HTTP {r.status_code})")
     # Format « React Server Components » : la ligne « 1: » porte le JSON des résultats ;
     # strict=False tolère les retours à la ligne bruts dans certains textes.
     donnees, _ = json.JSONDecoder(strict=False).raw_decode(r.text, m.end())
-    return donnees
+    return donnees or {}   # null : discipline sans données (ex. 60 m haies senior, déc. 2026)
+
+
+def resoudre_sources_wa(annee_test=2026):
+    """Remplace les sources WA désignées par leur nom (WA_NOM) par un identifiant qui
+    renvoie des données. Sert aux disciplines absentes du nouveau site WA (60 m haies
+    senior, décembre 2026) : dès que WA les remet en ligne, elles sont utilisées sans
+    toucher au code, et le run le signale. Retourne les messages à afficher."""
+    messages = []
+    noms = {src["nom"] for par_genre in SOURCES.values() for liste in par_genre.values()
+            for src in liste if src.get("nom")}
+    trouves = {}
+    if noms:
+        try:
+            table = disciplines_wa()
+            for nom in sorted(noms):
+                for ident in table.get(nom, []):
+                    donnees = _appel_wa(ident, annee_test, 1)
+                    if (donnees.get("data") or {}).get("results"):
+                        trouves[nom] = ident
+                        break
+        except RuntimeError as e:
+            messages.append(f"⚠️ Disciplines WA à rechercher non vérifiées : {e}")
+    for nom in sorted(noms):
+        if nom in trouves:
+            messages.append(f"🆕 WA : « {nom} » est disponible (identifiant {trouves[nom]}), utilisé automatiquement. "
+                            "Penser à le fixer dans SOURCES.")
+        elif not any(m.startswith("⚠️ Disciplines WA") for m in messages):
+            messages.append(f"ℹ️ WA : « {nom} » toujours absent du site, FFA et équivalences seulement.")
+    for par_genre in SOURCES.values():
+        for genre, liste in par_genre.items():
+            par_genre[genre] = [WA(trouves[src["nom"]], src["mode"]) if src.get("nom") in trouves else src
+                                for src in liste if not (src.get("nom") and src["nom"] not in trouves)]
+    return messages
 
 
 def fetch_wa(discipline, genre, annee, seuil_large, type_epreuve, pages_max=30):
@@ -515,6 +607,9 @@ def main():
               "championnats": {}}
     erreurs, avertissements, nouveaux = [], [], []
 
+    messages_wa = resoudre_sources_wa()
+    for m in messages_wa:
+        print(m)
     lectures = planifier(config)
     print(f"▶ {len(lectures)} listes WA/FFA à lire pour {len(config['championnats'])} championnat(s)")
     with ThreadPoolExecutor(max_workers=6) as pool:
