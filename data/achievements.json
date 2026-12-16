@@ -1,6 +1,6 @@
 {
- "version": 2,
- "maj": "2026-12-15T16:38+01:00",
+ "version": 3,
+ "maj": "2026-12-16T09:24+01:00",
  "championnats": {
   "eic2027": {
    "m": {
@@ -131,7 +131,7 @@
       }
      },
      {
-      "nom": "NOR",
+      "nom": "Just KWAOU-MATHEY",
       "criteres": {
        "ea": {
         "perf": "13.16",
@@ -144,12 +144,25 @@
       }
      },
      {
-      "nom": "I-F",
+      "nom": "Erwann CINNA",
       "criteres": {
        "ea": {
         "perf": "13.22",
         "date": "2026-08-31",
         "lieu": "Tarente (ITA)",
+        "source": "FFA",
+        "condition": "plein_air",
+        "epreuve_realisee": "110 m haies"
+       }
+      }
+     },
+     {
+      "nom": "Theo PEDRE",
+      "criteres": {
+       "ea": {
+        "perf": "13.25",
+        "date": "2026-07-03",
+        "lieu": "Tomblaine",
         "source": "FFA",
         "condition": "plein_air",
         "epreuve_realisee": "110 m haies"
@@ -436,25 +449,12 @@
     ],
     "combines_pa": [
      {
-      "nom": "PCA",
+      "nom": "Makenson GLETTY",
       "criteres": {
        "ffa": {
         "perf": "8458",
         "date": "2026-06-28",
         "lieu": "Ratingen (GER)",
-        "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "Makenson GLETTY",
-      "criteres": {
-       "ffa": {
-        "perf": "8381",
-        "date": "2026-09-19",
-        "lieu": "Talence",
         "source": "FFA",
         "condition": "plein_air",
         "epreuve_realisee": null
@@ -479,7 +479,7 @@
     ],
     "marathon_marche": [
      {
-      "nom": "I-F",
+      "nom": "Aurelien QUINION",
       "criteres": {
        "wa": {
         "perf": "2:59:29",
@@ -493,19 +493,6 @@
         "perf": "2:59:29",
         "date": "2026-08-15",
         "lieu": "Birmingham (GBR)",
-        "source": "FFA",
-        "condition": "plein_air",
-        "epreuve_realisee": null
-       }
-      }
-     },
-     {
-      "nom": "Aurelien QUINION",
-      "criteres": {
-       "ffa": {
-        "perf": "3:01:35",
-        "date": "2026-10-24",
-        "lieu": "Zittau (GER)",
         "source": "FFA",
         "condition": "plein_air",
         "epreuve_realisee": null
@@ -560,7 +547,7 @@
     ],
     "semi_marche": [
      {
-      "nom": "G-E",
+      "nom": "Pauline STEY",
       "criteres": {
        "wa": {
         "perf": "1:31:12",
@@ -581,7 +568,7 @@
       }
      },
      {
-      "nom": "N-A",
+      "nom": "Ana DELAHAIE",
       "criteres": {
        "ffa": {
         "perf": "1:33:32",

@@ -114,6 +114,17 @@ Déjà saisi dans `championnats.json`. Points qui comptent pour le scraper :
 ## Leçons apprises en 2026 (ne pas réapprendre à la dure)
 
 ### World Athletics (toplists)
+- ⚠️ **Refonte du site WA (14-15/12/2026)** : les adresses `/records/toplists/...`
+  redirigent vers `/en/stats/top-lists`, dont le tableau est chargé en JavaScript par une
+  « server action » Next.js (POST avec en-tête `next-action`, corps JSON : `season`,
+  `disciplineId` (ex. 10229501 = 800 m H), `areaScope: "federation"`, `regionCode: "FRA"`,
+  `ageCategory`, `timing`, `windReading`, `bestResultsOnly`, `page`, `pageSize`,
+  `startDate`, `endDate`). Les épreuves en salle y sont des disciplines à part
+  (« 800 metres short track »). Le scraper signale la panne (erreur « toplist WA
+  indisponible ») ; en attendant, seule la FFA alimente le site, avec ses limites (une
+  perf par athlète et par saison, noms sans accents). Utiliser ce point d'accès interne
+  demande l'accord explicite de l'utilisateur (refusé par le contrôle des permissions le
+  16/12/2026 sans cet accord).
 - URL type : `https://worldathletics.org/records/toplists/{famille}/{slug}/all/{men|women}/{senior|u20|u18}/{année}?regionType=countries&region=fra&timing=electronic&windReading=regular&page={n}&bestResultsOnly=false&maxResultsByCountry=all`
   - Bilans WA en **année civile** : novembre-décembre 2026 sont dans la liste 2026,
     janvier-février 2027 dans la liste 2027 → interroger les deux.
@@ -161,6 +172,9 @@ Déjà saisi dans `championnats.json`. Points qui comptent pour le scraper :
   M-CA, M-JU, M-ES, F-CA… = catégories concernées). Les codes dépendent du **poids de
   l'engin / hauteur des haies** : un mauvais code ramène des seniors en U18 (bug 2026 :
   poids U18 F = 3 kg, code 603, et non 604 = 4 kg).
+- Nom de l'athlète : **premier texte** de la 3e cellule. Depuis mi-décembre 2026, la
+  FFA y glisse parfois (balise mal fermée) club, ligue et département avec des liens :
+  prendre le premier lien donnait des « athlètes » I-F, G-E, N-A, PCA (corrigé le 16/12).
 - Centièmes notés avec **deux apostrophes** : `1'44''68`. Lire tout le texte de la
   cellule (pas seulement le `<b>`) puis remplacer `''` par `"`.
 

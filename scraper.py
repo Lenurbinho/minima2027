@@ -260,6 +260,11 @@ def _page_wa(slug, genre, annee, page, seuil_large, type_epreuve):
            f"&page={page}&bestResultsOnly=false&maxResultsByCountry=all")
     r = requests.get(url, headers=HEADERS, timeout=30)
     r.raise_for_status()
+    # Depuis la refonte du site WA (décembre 2026), ces adresses redirigent vers
+    # /en/stats/top-lists, dont les données arrivent en JavaScript : on le signale comme
+    # une erreur (le garde-fou garde alors les données précédentes) plutôt qu'une liste vide.
+    if "/records/toplists/" not in r.url:
+        raise RuntimeError(f"toplist WA indisponible (redirigée vers {r.url.split('?')[0]})")
     soup = BeautifulSoup(r.content, "html.parser")
     table = soup.find("table", {"class": "records-table"})
     if not table or not table.find("tbody"):
@@ -320,11 +325,14 @@ def fetch_ffa(code, genre, annee, seuil_large, type_epreuve):
             continue
         if not passe_seuil(v, seuil_large, type_epreuve):
             break
-        lien = cells[2].find("a")
+        # Le nom est le premier texte de la cellule : la FFA y ajoute parfois (affichage
+        # mobile, balise mal fermée) club, ligue et département, avec un lien sur la ligue.
+        # Prendre le premier lien donnait des « athlètes » nommés I-F, G-E, N-A…
+        nom = next((t.strip() for t in cells[2].find_all(string=True) if t.strip()), "")
         naissance = re.search(r"/\s*(\d{2})", cells[6].get_text())
         aa = int(naissance.group(1)) if naissance else None
         resultats.append({
-            "nom": nom_depuis_ffa((lien or cells[2]).get_text(" ", strip=True)),
+            "nom": nom_depuis_ffa(" ".join(nom.split())),
             "perf": perf,
             "valeur": v,
             "date": date_ffa(cells[7].get_text(strip=True)),
@@ -340,7 +348,9 @@ def fetch_ffa(code, genre, annee, seuil_large, type_epreuve):
 # ─────────────────────────────────────────────────────────────────────────────
 # Critères (minima EA / WA / FFA…) : seuils et périodes lus dans championnats.json
 # ─────────────────────────────────────────────────────────────────────────────
-VERSION_SORTIE = 2   # achievements.json : athlètes avec un bloc par critère réalisé
+# achievements.json : athlètes avec un bloc par critère réalisé. Version 3 (16/12/2026) :
+# repart de zéro pour purger les noms erronés (codes de ligue FFA pris pour des noms).
+VERSION_SORTIE = 3
 
 
 def periode_critere(critere, ep):
@@ -570,8 +580,13 @@ def main():
         print(f"⚠️ {a}")
     if erreurs:
         print(f"⚠️ {len(erreurs)} requête(s) en échec (données précédentes conservées pour ces épreuves) :")
+        # Une même panne (ex. site WA indisponible) touche des dizaines de listes : on regroupe
+        par_cause = {}
         for e in erreurs:
-            print("   " + e)
+            source, cause = e.split(" ", 2)[1], e.split(" → ", 1)[-1]
+            par_cause.setdefault((source, cause), []).append(e.split(" → ", 1)[0])
+        for (source, cause), listes in par_cause.items():
+            print(f"   {source} ×{len(listes)} : {cause}" if len(listes) > 3 else "\n".join(f"   {l} → {cause}" for l in listes))
     return 0
 
 
