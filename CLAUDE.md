@@ -137,8 +137,17 @@ Déjà saisi dans `championnats.json`. Points qui comptent pour le scraper :
     (« short track ») ; les sauts et le poids ont une liste mixte où `(i)` reste fiable.
     Le champ `environment` vaut « outdoor » même pour des perfs en salle : l'ignorer.
   - **Le 60 m haies senior n'existe pas sur le nouveau site WA** (seulement 99 cm et
-    91,4 cm pour les jeunes) : il ne vient que de la FFA (une perf par saison) et des
-    équivalences 110 / 100 m haies. À revérifier de temps en temps.
+    91,4 cm pour les jeunes ; l'identifiant 10229565 renvoie `null`). L'utilisateur pense
+    que WA le rajoutera début 2027. Il est déclaré dans `SOURCES` par son nom
+    (`WA_NOM("Men's 60 metres hurdles", …)`) : à chaque run, `resoudre_sources_wa()`
+    teste les identifiants portant ce nom et l'utilise dès qu'il renvoie des données.
+    Le résumé du run affiche « ℹ️ … toujours absent » ou « 🆕 … disponible (identifiant
+    X) » : dans ce cas, remplacer `WA_NOM(...)` par `WA(X, "salle")` dans `SOURCES`.
+  - **Coupe-circuit** : si WA ne répond pas, refuse (403/429/503) ou renvoie une réponse
+    inattendue après une nouvelle recherche de l'identifiant d'action, WA est déclaré
+    indisponible pour tout le run (pas d'attente liste par liste). Le 16/12/2026, un run
+    GitHub est resté bloqué plus de 10 min avant ce mécanisme (cause non identifiée) ;
+    le suivant a fini en 1 min 12.
 - Ancien site (jusqu'au 14/12/2026) : `https://worldathletics.org/records/toplists/{famille}/{slug}/all/{men|women}/senior/{année}?regionType=countries&region=fra&...&bestResultsOnly=false&maxResultsByCountry=all`. Les principes ci-dessous restent valables avec le nouveau site.
   - Bilans WA en **année civile** : novembre-décembre 2026 sont dans la liste 2026,
     janvier-février 2027 dans la liste 2027 → interroger les deux.
