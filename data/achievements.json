@@ -1,6 +1,6 @@
 {
  "version": 3,
- "maj": "2026-12-17T02:54+01:00",
+ "maj": "2026-12-18T01:57+01:00",
  "championnats": {
   "eic2027": {
    "m": {
@@ -342,15 +342,15 @@
     ],
     "60mH": [
      {
-      "nom": "Cyréna SAMBA-MAYELA",
+      "nom": "Laeticia BAPTÉ",
       "criteres": {
        "ea": {
-        "perf": "12.50",
-        "date": "2026-06-20",
-        "lieu": "Georgetown, TX (USA)",
-        "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": "100 m haies"
+        "perf": "7.83",
+        "date": "2026-02-28",
+        "lieu": "Aubiere",
+        "source": "FFA",
+        "condition": "salle",
+        "epreuve_realisee": null
        }
       }
      },
@@ -358,22 +358,22 @@
       "nom": "Sacha ALESSANDRINI",
       "criteres": {
        "ea": {
-        "perf": "12.53",
-        "date": "2026-06-19",
-        "lieu": "Montgeron (FRA)",
-        "source": "WA",
-        "condition": "plein_air",
-        "epreuve_realisee": "100 m haies"
+        "perf": "7.93",
+        "date": "2026-02-28",
+        "lieu": "Aubiere",
+        "source": "FFA",
+        "condition": "salle",
+        "epreuve_realisee": null
        }
       }
      },
      {
-      "nom": "Laeticia BAPTÉ",
+      "nom": "Cyréna SAMBA-MAYELA",
       "criteres": {
        "ea": {
-        "perf": "12.60",
-        "date": "2026-07-03",
-        "lieu": "Tomblaine (FRA)",
+        "perf": "12.50",
+        "date": "2026-06-20",
+        "lieu": "Georgetown, TX (USA)",
         "source": "WA",
         "condition": "plein_air",
         "epreuve_realisee": "100 m haies"
